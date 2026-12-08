@@ -34,6 +34,7 @@ EXTRAS = [
 
 @lru_cache(maxsize=1)
 def universe() -> pd.DataFrame:
+    """Load, augment, and return the sorted company universe DataFrame."""
     u = pd.read_csv(UNIVERSE_CSV)
     extra = pd.DataFrame(EXTRAS, columns=["ticker", "name", "sector", "industry"])
     extra = extra[~extra["ticker"].isin(u["ticker"])]
@@ -41,13 +42,18 @@ def universe() -> pd.DataFrame:
 
 
 def tickers() -> list[str]:
+    """Return the company tickers in the configured universe."""
     return universe()["ticker"].tolist()
 
 
 def classify(ticker: str) -> tuple[str, str]:
     """(GICS sector, GICS sub-industry) for a ticker; empty strings if unknown (live API tickers)."""
+    if ticker.upper().startswith("CIK"):  # EDGAR research universe: Fama-French 12 industry from the SIC code
+        u = _edgar()
+        hit = u[u["key"] == ticker.upper()]
+        return (str(hit["industry"].iloc[0]), "") if len(hit) else ("", "")
     if "~" in ticker:  # delisted 2020 Chapter 11 filers used in the research sample
-        bk = pd.read_csv(Path(__file__).with_name("data") / "bankruptcies_2020.csv")
+        bk = _bankruptcies()
         hit = bk[bk["key"] == ticker.upper()]
         return (str(hit["sector"].iloc[0]), "") if len(hit) else ("", "")
     u = universe()
@@ -58,11 +64,22 @@ def classify(ticker: str) -> tuple[str, str]:
 
 
 @lru_cache(maxsize=1)
+def _edgar() -> pd.DataFrame:
+    return pd.read_csv(HERE / "data" / "universe_edgar.csv")
+
+
+@lru_cache(maxsize=1)
+def _bankruptcies() -> pd.DataFrame:
+    return pd.read_csv(HERE / "data" / "bankruptcies_2020.csv")
+
+
+@lru_cache(maxsize=1)
 def _norms() -> dict:
     return json.loads(NORMS_JSON.read_text(encoding="utf-8")) if NORMS_JSON.exists() else {}
 
 
 def sector_tolerance(ticker: str) -> float:
+    """Return the sector leverage tolerance for ``ticker``, defaulting to 1.0."""
     return float(_norms().get("tolerance", {}).get(classify(ticker)[0], 1.0))
 
 

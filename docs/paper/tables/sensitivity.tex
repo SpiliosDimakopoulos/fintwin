@@ -1,0 +1,23 @@
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+ & Median error & \multicolumn{2}{c}{Incremental $\rho$ against} & \multicolumn{2}{c}{Baseline score AUC} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Assumption & (pp of revenue) & 4q margin & regression & Bankruptcy & Severe burn \\
+\midrule
+As specified & 8.1 & 0.38 & 0.50 & 0.81 & 0.76 \\
+\addlinespace
+Credit line 4\% of revenue (untagged) & 8.1 & 0.38 & 0.50 & 0.81 & 0.76 \\
+Credit line 15\% of revenue (untagged) & 8.1 & 0.38 & 0.50 & 0.81 & 0.77 \\
+Fixed-cost prior 20\% & 8.0 & 0.39 & 0.50 & 0.82 & 0.77 \\
+Fixed-cost prior 50\% & 8.2 & 0.38 & 0.49 & 0.81 & 0.76 \\
+Prior weight 0.5 (data dominate) & 8.1 & 0.38 & 0.50 & 0.81 & 0.76 \\
+Prior weight 8 (prior dominates) & 8.1 & 0.38 & 0.50 & 0.81 & 0.76 \\
+No shrinkage of growth and cyclicality & 8.1 & 0.38 & 0.50 & 0.81 & 0.76 \\
+Market access cut below 2.5$\times$ / 1.5$\times$ coverage & 8.1 & 0.38 & 0.50 & 0.82 & 0.76 \\
+Market access cut below 1.0$\times$ / 0.5$\times$, milder cuts & 8.1 & 0.38 & 0.49 & 0.81 & 0.76 \\
+Faster, deeper restructuring & 8.0 & 0.39 & 0.50 & 0.82 & 0.76 \\
+January 2026 rating table (as in the product) & 8.1 & 0.38 & 0.50 & 0.81 & 0.76 \\
+2026 table rescaled by the cutoff's Baa spread & 8.1 & 0.38 & 0.49 & 0.81 & 0.76 \\
+\bottomrule
+\end{tabular}}

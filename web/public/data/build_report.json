@@ -1,1 +1,1 @@
-{"generated":"2026-10-17","failed":{"FDXF":"IndexError: single positional indexer is out-of-bounds","VYLR":"IndexError: single positional indexer is out-of-bounds","APA":"ValueError: APA: non-finite calibrated parameters ['v', 'cash_floor']"},"n_companies":394}
+{"generated":"2026-11-15","failed":{"KVUE":"KeyError: 'Unknown ticker: KVUE'","APA":"ValueError: APA: non-finite calibrated parameters ['v', 'cash_floor']","FDXF":"ValueError: FDXF: non-finite calibrated parameters ['cash_target', 'cash_cap', 'cash0', 'other_net0', 'wc_other0']"},"n_companies":395}

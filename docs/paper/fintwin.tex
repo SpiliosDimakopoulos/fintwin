@@ -1,4 +1,4 @@
-\documentclass[11pt]{article}
+\documentclass[preprint,12pt,authoryear]{elsarticle}
 \usepackage[margin=1in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -13,54 +13,47 @@
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
-\usepackage[round,authoryear]{natbib}
 \usepackage[colorlinks=true,linkcolor=black,citecolor={blue!55!black},urlcolor={blue!55!black}]{hyperref}
 \setlist{nosep,leftmargin=1.4em}
-\setstretch{1.08}
+\setstretch{1.15}
 \input{numbers.tex}
 \input{research_numbers.tex}
+\input{rev3_numbers.tex}
 \newcommand{\twin}{FinTwin}
-
-\title{\textbf{What Can a Financial Digital Twin Tell Us?\\Simulating Corporate Liquidity Stress from SEC Filings,\\with Out-of-Sample Evidence from COVID-19 and a Decade of Data}}
-\author{Spilios Dimakopoulos\thanks{Independent researcher. E-mail: \href{mailto:spiliosdimakk@gmail.com}{spiliosdimakk@gmail.com}. Code and data: \url{https://github.com/SpiliosDimakopoulos/fintwin}, archived at \href{https://doi.org/10.5281/zenodo.23434606}{doi:10.5281/zenodo.23434606}.}}
-\date{October 2026}
+\journal{International Journal of Forecasting}
 
 \begin{document}
-\maketitle
+\begin{frontmatter}
+\title{Does Filing-Based Cash-Flow Simulation Beat Persistence?\\A Pre-Specified Benchmark on a Survivorship-Free Panel of SEC Filers}
+\author{Spilios Dimakopoulos\corref{cor1}}
+\ead{spiliosdimak@gmail.com}
+\cortext[cor1]{Corresponding author.}
+% TODO(author): Elsevier requires a postal address and country for the affiliation.
+\address{Independent researcher}
 
 \begin{abstract}
-\noindent A stress test has two parts: deciding which companies are fragile, and translating a shock into cash. We build \twin, an open-source system-dynamics digital twin calibrated for each company from point-in-time SEC XBRL filings, and evaluate the two parts separately against \NBench{} benchmarks. Frozen before COVID-19, the twin's stress score ranks the 2020--21 cash burn of \CovN{} S\&P~500 non-financial companies better than the Altman, Ohlson and Zmijewski scores ($\rho$ = \CovRho{} against \CovAltmanRho{} for Altman's Z$''$), and it separates \BkSmBk{} companies that filed for Chapter~11 in 2020 from S\&P survivors of similar size with an AUC of \BkSmTwin{} (Z$''$: \BkSmAltman). But a company's trailing free-cash-flow margin ranks cash burn far better ($\rho$ = \CovFcfRho); the twin's own scoring formula, applied to the opening balance sheet without simulation, matches it on bankruptcies; and when burn is measured against each company's pre-shock run-rate, neither the twin nor the distress scores rank the 2020 shock. The twin's value lies in its mechanics instead. Fed the revenue that actually followed, it identifies where a margin pass-through rule misjudges cash flow, with an incremental correlation of \StrPanIncr{} (95\% CI \StrPanIncrLo--\StrPanIncrHi) across \StrPanN{} firm-years from 2014 to 2023, positive in every year; in 2020 it tracked the operating cash flow of companies whose revenue fell by more than 10\% with $\rho$ = \StrCovDownCfoTwin{} against \StrCovDownCfoMargin{} for the rule, although its point predictions are noisier than the rule's. Its revenue forecasts beat a seasonal random walk and exponential smoothing. Filing-based simulation is a tool for conditional analysis, not for predicting who will be hit. Pipeline, data and code are public.
-
-\medskip\noindent\textbf{Keywords:} stress testing; corporate liquidity; financial distress prediction; system dynamics; digital twin; XBRL; COVID-19; probabilistic forecasting.
-
-\noindent\textbf{JEL:} G32, G33, G17, C53, C63.
+\noindent Simulation models of the firm promise conditional forecasts: how a revenue path turns into cash, and how likely a liquidity shortfall is under a stated shock. We test whether one such model, \twin{}, calibrated for each firm from point-in-time SEC XBRL filings, forecasts better than persistence. On a survivorship-free universe of \UniverseN{} non-financial US-GAAP filers (2014--2024) and a frozen data snapshot, we compare an earlier specification with a corrected one under decision rules committed to a public repository before the runs. Given the realized revenue path, the corrections lower the median error of eight-quarter operating cash flow from \SOneMedVtwoR{} to \SOneMedVthreeR{} percentage points of trailing revenue, in every year, but leave a few explosive firm-years, and the corrected model is still less accurate than a 16-quarter cash-flow margin (\TrMaeNthree{} points). Its response to revenue is \ElastRatioExact{} of the realized one, outside the pre-specified range of 0.8--1.25. Its departures from the margin are significant in squared-loss encompassing regressions; adding a fifth of them to the margin lowers the winsorized mean absolute error by \GainPct, a gain that disappears on raw absolute loss and that a model confidence set does not separate from simpler combinations. Its predictive distributions are far too narrow (a 90\% interval covers \DenCov{} of outcomes), and its probability of a liquidity shortfall has a Brier skill of \ShortBss{} against a logit on three opening ratios. Its health score ranks bankruptcies as well as, but no better than, its own formula without simulation. For this simulator, simulation mostly encodes persistence and does not deliver calibrated uncertainty.
 \end{abstract}
+
+\begin{keyword}
+forecast evaluation \sep cash-flow forecasting \sep density forecasts \sep stress testing \sep forecast encompassing \sep corporate liquidity \sep XBRL
+\JEL C53 \sep G17 \sep G32 \sep G33 \sep M41
+\end{keyword}
+\end{frontmatter}
 
 \section{Introduction}\label{sec:intro}
 
-A stress test asks a conditional question: \emph{if} revenue falls by half for a year and debt markets close, does the company run out of cash, and when? Supervisors run such tests for banks with structural balance-sheet models, whose strengths and limits are reviewed by \citet{borio2014}. For non-financial companies, credit analysts usually answer the question with ratios --- leverage, interest coverage, liquidity --- or with accounting-based distress scores \citep{altman1968,ohlson1980,zmijewski1984} and their hazard-model successors \citep{shumway2001,campbell2008}. Ratios describe a position; they do not simulate a process. Two companies with the same leverage can respond very differently to the same shock, depending on how much of their cost base is fixed, how working capital releases or absorbs cash, when their debt matures, whether customers have paid in advance, and whether the company can still refinance once its coverage deteriorates.
+A corporate stress test asks a conditional question: \emph{if} revenue falls by a third for a year and debt markets close, does the company run out of cash, and when? Credit analysts usually answer it with ratios or accounting distress scores \citep{beaver1966,altman1968,ohlson1980,zmijewski1984}. A simulation model promises more. It represents the mechanisms through which a shock becomes a cash shortfall (fixed costs, working capital, maturing debt, credit lines, the loss of market access) and runs them forward over many paths, so that it gives both a point forecast and a distribution. System dynamics provides the language for such models \citep{forrester1961,sterman2000}; engineering calls a simulation kept synchronized with its physical counterpart a digital twin \citep{grieves2017,tao2019,kritzinger2018}. We ask whether one such model, \twin{}, forecasts better than persistence. For the model we test, the answer is no for distributions and stress probabilities, and only marginally, under mean loss, for point forecasts.
 
-System dynamics \citep{forrester1961,sterman2000} offers a language for these mechanisms: stocks that accumulate, flows that fill and drain them, delays, and feedback loops. Engineering uses the same idea under the name \emph{digital twin}, a simulation kept synchronized with a physical system through its data \citep{grieves2017,tao2019}. This paper builds such a twin for public companies. \twin{} turns a company's XBRL filings into a quarterly stock-and-flow model with nine balance-sheet stocks, operating leverage, working-capital delays, the contractual debt-maturity ladder, committed credit lines, a Markov recession regime and four feedback loops. Every parameter is estimated from the filings available on the evaluation date.
+The paper makes three contributions. First, it is a benchmark of a structural forecasting model against persistence with decision rules committed before the runs: a ladder of simple rivals, encompassing tests under two losses, combinations with year-by-year weights, a family of comparisons controlled with the stepwise method of \citet{romano2005}, the model confidence set \citep{hansen2011} and a test for superior predictive ability \citep{hansen2005}, and density and event scores against statistical rivals. We report every specification and every failed test, including corrections that worked on their own terms but left the conclusion unchanged. Second, it provides an open, survivorship-free, point-in-time panel of all non-financial US-GAAP XBRL filers with a census of bankruptcy petitions and a frozen snapshot, on which other fundamental models can be tested without hindsight. Third, it shows where the value of such a simulator is not: in calibrated uncertainty or early warning.
 
-The question is what such a model is good for. A stress test combines two claims that are rarely separated. The first is a \emph{ranking} claim: under a common scenario, some companies are more fragile than others, and the model knows which. The second is a \emph{transmission} claim: given a shock, the model translates it into cash flows, debt and liquidity correctly. Realized outcomes mix the two with a third ingredient that no model built on filings can see --- how hard each company was actually hit. We therefore test them separately, always against benchmarks computed from the same point-in-time information, and we report what fails as well as what works.
+\twin{} is calibrated for each company from its own point-in-time filings and is open source. An earlier evaluation found that its apparent skill came mostly from persistence: a statistic that seemed to show information beyond a four-quarter margin rule was matched by a 16-quarter margin with no simulation at all, because profitability mean-reverts \citep{fama2000}. A review of the code then found implementation errors in the cost model, the cash-flow residual, the shock process and the data layer. Correcting errors after seeing results invites the suspicion of tuning. We therefore committed the corrections, the specifications to report and the decision rules to the repository before changing any code, ran every specification on one frozen data snapshot, and report the old and corrected specifications side by side.
 
-\paragraph{Ranking.} Frozen on 20 February 2020 and subjected to a generic demand-freeze scenario, the twin ranks realized 2020--21 cash burn across \CovN{} S\&P~500 non-financial companies with $\rho$ = \CovRho, above the Altman, Ohlson and Zmijewski scores and every leverage, coverage and liquidity ratio we tried. It separates \BkSmBk{} companies that filed for Chapter~11 in 2020 from S\&P survivors of similar size with an AUC of \BkSmTwin{}, against \BkSmAltman{} for Altman's Z$''$. Three findings qualify this. A company's trailing free-cash-flow margin ranks 2020 cash burn far better ($\rho$ = \CovFcfRho), and once it is included the twin adds nothing. The twin's own scoring formula, evaluated on the opening balance sheet without any simulation, separates the bankruptcies just as well. And when cash burn is measured relative to each company's pre-2020 run-rate --- the deterioration the shock caused, which is what a stress test claims to anticipate --- neither the twin nor the distress scores and balance-sheet ratios rank it ($\rho$ = \AbnTwinRho{} for the twin); only revenue volatility, capital intensity and a composite fitted to all benchmarks carry modest signal. Fundamentals-based fragility rankings, the twin's included, mostly measure persistent cash-flow characteristics; little of which companies the shock would hit could be read from their filings.
+The evaluation has two pillars. \emph{Pillar A}, point transmission, gives each model the revenue the company actually reported over the eight quarters after a cutoff and asks it for cumulative operating cash flow; the rivals are six simple rules that see the same revenue. \emph{Pillar B}, distribution and stress, scores the simulator's predictive distributions with the CRPS and probability integral transforms and its shortfall probabilities with the Brier score and its decomposition, against statistical rivals estimated on the same earlier years. The corrections succeed on their own pre-specified terms, lowering the typical error in every year, but they leave a few explosive firm-years and do not make the simulator better than a 16-quarter margin. Its information beyond that margin is visible only under squared or winsorized loss. It fails both pillar-B tests.
 
-\paragraph{Transmission.} The twin's mechanics fare better. Feeding each company's realized revenue into its twin, we compare the simulated cash response with reality and with a pass-through rule that applies the trailing margin to the same revenue. Across \StrPanN{} firm-years from 2014 to 2023, the twin's deviation from the rule predicts the realized deviation with an incremental correlation of \StrPanIncr{} (95\% CI \StrPanIncrLo--\StrPanIncrHi), positive in every single year: the twin knows where operating leverage, working capital and financing make cash depart from revenue. In 2020, among companies whose revenue fell by more than 10\%, it tracked operating cash flow with $\rho$ = \StrCovDownCfoTwin{} against \StrCovDownCfoMargin{} for the rule, but across all firm-years with such revenue declines the two are level ($\rho$ = \StrPanDownCfoTwin{} against \StrPanDownCfoMargin). Its point predictions are noisier than the rule's in every year, including shock years: its value is in identifying departures from the rule, not in replacing it. Its probabilistic revenue forecasts improve on a seasonal random walk by \FcRevRw{} and on exponential smoothing by \FcRevEts{} in scaled CRPS; its cash forecasts lose to both.
+Section~\ref{sec:framework} relates the simulator to other models of corporate fragility and states the hypotheses. Sections~\ref{sec:data} and~\ref{sec:model} describe the data, the model and the specifications, Section~\ref{sec:design} the pre-specification and the tests, Sections~\ref{sec:pillarA} and~\ref{sec:pillarB} the two pillars, Section~\ref{sec:secondary} the secondary evidence, and Section~\ref{sec:discussion} what the results mean. Appendix~\ref{app:tables} holds further tables, and Appendix~\ref{app:online} the material of the earlier evaluation that is now secondary.
 
-\paragraph{Contributions.} The paper makes four contributions. It provides a reproducible pipeline that turns raw XBRL into point-in-time quarterly panels, which makes backtests of fundamental models free of look-ahead and restatement bias. It shows that the apparent ability of fundamentals-based models to anticipate who suffers in a crisis largely reflects persistence, and proposes two simple controls --- a trailing cash-flow benchmark and a run-rate-adjusted outcome --- that any evaluation of stress or distress models should include. It introduces a structural test that evaluates a simulation model's transmission mechanics on realized shocks, separately from its scenario, and finds that a filing-based twin passes its incremental version. And it evaluates a simulation model as a probabilistic forecaster with proper scoring rules \citep{gneiting2007} and formal comparisons \citep{diebold1995}, while being explicit about which parts of the model's structure the evidence supports: its feedback loops change the ranking of companies very little.
-
-Section~\ref{sec:lit} reviews related work, Sections~\ref{sec:data} and~\ref{sec:model} describe the data and the model, Section~\ref{sec:design} sets out the evaluation, Section~\ref{sec:results} reports results, Section~\ref{sec:discussion} discusses limitations and Section~\ref{sec:conclusion} concludes.
-
-\section{Related literature}\label{sec:lit}
-
-\paragraph{Distress prediction.} Accounting-based scores combine a few ratios into a discriminant or logit score \citep{altman1968,ohlson1980,zmijewski1984}; hazard models add market variables and time variation \citep{shumway2001,campbell2008}, and structural models infer default probabilities from equity values and volatility \citep{merton1974,leland1994,bharath2008}. These models are estimated on large samples of defaults and predict the \emph{probability} of an event. A twin answers a different question --- what would happen to this company under this shock --- but if its simulated mechanics are right, its stress outcomes should rank companies' realized distress. We test exactly that, and we compare the twin with accounting scores because, like the twin, they use filings only; market-based predictors are a natural extension.
-
-\paragraph{Corporate liquidity and COVID-19.} Firms hold cash and credit lines to insure against cash-flow shortfalls \citep{opler1999,almeida2004,bates2009,sufi2009}. The 2020 shock offered a natural experiment. \citet{fahlenbrach2021} show that firms with more financial flexibility before the pandemic suffered smaller stock-price declines, \citet{ramelli2020} and \citet{ding2021} document that pre-pandemic leverage and cash holdings shaped stock returns, and \citet{acharya2020} describe the dash for cash through credit-line drawdowns and bond issuance by firms at risk of downgrade. These studies explain market reactions with balance-sheet characteristics. We use the same episode to evaluate a model that was not estimated on it, and we measure outcomes in cash rather than in prices.
-
-\paragraph{Stress testing and system dynamics.} Regulatory stress tests of banks combine macroeconomic scenarios with structural balance-sheet models \citep{borio2014}. For non-financial companies, simulation-based financial planning is standard practice inside firms but rarely published or validated. System dynamics has long been used to model corporate strategy and business cycles \citep{forrester1961,sterman2000,morecroft2015}, and digital twins are widespread in engineering \citep{grieves2017,tao2019}, but neither literature has, to our knowledge, produced a company-level financial model that is calibrated automatically from public filings and validated out of sample on a large cross-section.
-
-\paragraph{Forecast evaluation.} We evaluate the twin's predictive distributions with the continuous ranked probability score and probability integral transform histograms \citep{gneiting2007,gneiting2007b}, compare predictive accuracy with Diebold--Mariano tests \citep{diebold1995} using clustered standard errors \citep{petersen2009,cameron2008}, benchmark against exponential smoothing in state-space form \citep{hyndman2008}, and recalibrate intervals with online split-conformal prediction \citep{vovk2005,gibbs2021}.
+\input{sections/framework.tex}
 
 \input{sections/model.tex}
 
@@ -71,7 +64,6 @@ Section~\ref{sec:lit} reviews related work, Sections~\ref{sec:data} and~\ref{sec
   arr/.style={-{Stealth[length=2.2mm]}, thick, black!65},
   lab/.style={font=\footnotesize, fill=white, inner sep=0.8pt},
   loop/.style={font=\bfseries, black!75, circle, draw=black!40, inner sep=1.5pt}]
-% layout: a 3 x 4 grid; every loop is a closed cycle with the sign product shown in the caption
 \node[var] (fixed) at (0, 2.4) {Fixed costs};
 \node[var] (rev) at (-4.6, 0) {Revenue};
 \node[var] (ebit) at (0, 0) {EBIT and\\interest coverage};
@@ -82,19 +74,15 @@ Section~\ref{sec:lit} reviews related work, Sections~\ref{sec:data} and~\ref{sec
 \node[var] (cash) at (0, -4.8) {Cash};
 \node[var] (payouts) at (4.6, -4.8) {Payouts and\\capex};
 \draw[arr] (rev) -- node[lab, above]{$+$} (ebit);
-% R1: coverage -> rating -> interest -> coverage
 \draw[arr] (ebit) -- node[lab, above]{$+$} (rating);
 \draw[arr] (rating) -- node[lab, right]{$-$} (interest);
 \draw[arr] (interest) -- node[lab, above, pos=0.45]{$-$} (ebit);
-% R2: coverage -> access -> refinancing -> cash -> (revolver) interest -> coverage
 \draw[arr] (ebit) -- node[lab, above, pos=0.45]{$+$} (access);
 \draw[arr] (access) -- node[lab, left]{$+$} (refi);
 \draw[arr] (refi) -- node[lab, above]{$+$} (cash);
 \draw[arr] (cash) -- node[lab, above, pos=0.4]{$-$} (interest);
-% B1: cash -> payouts and capex -> cash
 \draw[arr] (cash.15) to[bend left=12] node[lab, above]{$+$} (payouts.165);
 \draw[arr] (payouts.195) to[bend left=12] node[lab, below]{$-$} (cash.345);
-% B2: margin -> fixed-cost cuts -> margin
 \draw[arr] (ebit.105) to[bend left=30] node[lab, left]{$+$} (fixed.255);
 \draw[arr] (fixed.285) to[bend left=30] node[lab, right]{$-$} (ebit.75);
 \draw[arr, dashed] (ebit) -- node[lab, right, pos=0.35]{$+$} (cash);
@@ -103,260 +91,238 @@ Section~\ref{sec:lit} reviews related work, Sections~\ref{sec:data} and~\ref{sec
 \node[loop] at (2.3, -5.55) {B1};
 \node[loop] at (1.25, 1.25) {B2};
 \end{tikzpicture}
-\caption{The four feedback loops in causal-loop notation. A ``$+$'' (``$-$'') link means that the variables move in the same (opposite) direction; a loop is reinforcing (R) when the product of its signs is positive and balancing (B) when it is negative. R1, leverage--spread spiral: lower coverage worsens the rating, which raises interest and lowers coverage further. R2, market-access cliff: lower coverage reduces the share of maturities that can be refinanced, so cash falls, revolver drawings raise interest, and coverage falls further. B1, cash conservation: payouts and capex are cut as cash falls. B2, delayed restructuring: fixed costs are cut as margins fall. The dashed link (operating cash flow) is not part of a loop. The full model also contains working capital, customer deposits, the debt-maturity ladder, taxes and the recession regime.}
+\caption{The four feedback loops in causal-loop notation. A ``$+$'' (``$-$'') link means that the variables move in the same (opposite) direction; a loop is reinforcing (R) when the product of its signs is positive and balancing (B) when it is negative. R1, leverage--spread spiral; R2, market-access cliff; B1, cash conservation; B2, delayed restructuring. The dashed link (operating cash flow) is not part of a loop.}
 \label{fig:loops}
 \end{figure}
 
 \section{Evaluation design}\label{sec:design}
 
-\subsection{Samples}
-The universe is the current S\&P~500 outside Financials and Real Estate (394 companies), whose balance sheets fit a corporate cash-flow model, plus five former members or notable non-members that matter for 2020 (American Airlines, Macy's, Kohl's, Wynn Resorts, Intel); results without them are in Appendix Table~\ref{tab:robust}. A company enters a design when at least 16 quarters of filings are available at the cutoff, which rules out February 2013 because XBRL reporting began in 2009--2011. Because today's index members survived to today, we add a second sample of non-financial SEC registrants that filed for Chapter~11 between April and November 2020. It is a convenience sample of prominent filings, collected from public records and verified against the companies' XBRL filings, not an exhaustive census. Of 35 candidates, \BkN{} have the required history (Appendix Table~\ref{tab:bkfirms}); Valaris, Extraction Oil \& Gas, Garrett Motion, Ultra Petroleum and Pacific Drilling were listed or reorganized too recently. Energy companies, hit by the oil-price collapse, and retailers dominate the sample.
+\subsection{Pre-specification and its history}\label{sec:prespec}
+The decision rule for the transmission hypothesis H2 was committed before the first full-sample run of the earlier evaluation (commit \texttt{460cdda}) and is unchanged. The plan for this evaluation (\texttt{docs/REVISION\_PLAN\_3.md}, commit \texttt{70c4b17}, 28 October 2026) was committed before any of its code changes or runs. It lists the corrections, the specifications, the ladder, the tests of both pillars and their success criteria, and what the evaluation does not attempt. Two supplements followed, each before the results they govern. The first (commit \texttt{6d5ea9c}, the same day) fixed the definition of a realized shortfall, the merger exclusion and the walk-forward grids. The second (commit \texttt{6ca96b7}, 10 November) was written after a timing probe of 60 firms that produced no test statistics; it added the confirmatory test of v3 against v2-pre, defined the ladder on the firm-years of a fixed sample of 1{,}000 firms, and kept the Monte Carlo design unchanged. A dry run of the whole pipeline on 300 firms and three cutoffs checked that every test ran; by the plan's rule its statistics changed no rule or constant.
 
-\subsection{Benchmarks}
-Every benchmark is computed from the same point-in-time vintage as the twin. Eleven are classic: Altman's Z$''$-score for non-manufacturers \citep{altman2006}, Ohlson's O-score \citep{ohlson1980}, Zmijewski's score \citep{zmijewski1984}, interest coverage, net debt over EBITDA, cash over revenue, the current ratio, revenue volatility, the fixed-cost share estimated by the twin's calibration, size, and a \emph{static stress test}: the back-of-the-envelope calculation an analyst would do for the same scenario with the same inputs (liquidity divided by three quarters of fixed costs and interest, net of the contribution on the remaining revenue, plus debt maturing in those quarters). Two are cash-flow benchmarks that capture persistence: the trailing four-quarter free-cash-flow margin and capital expenditure over revenue. Finally, the \emph{health formula} applies the twin's scoring rule to the opening balance sheet, without any simulation. Because the health score combines runway, a coverage-based rating, leverage and Altman's Z$''$, comparing the twin with this formula isolates what the simulation adds to its own ingredients. We also fit a cross-validated composite of all thirteen benchmarks (ten folds, with sector effects). All predictors are oriented so that higher values mean higher risk.
+Several things happened after the plan and before any full-sample statistic existed, and we list them because a reader cannot verify them from the plan alone.
+\begin{itemize}
+\item \emph{Further code corrections.} Three rounds of code review between 11 and 12 November (commits \texttt{c1f3d1e}, \texttt{ab47c5d}, \texttt{5ca86d2}) added guards against non-finite values, corrected the annual leg of F2, and left zero-revenue quarters out of the seasonal factors (one firm's base revenue had been inflated 24-fold). They were made after the first dry run's statistics on 300 firms had been computed; a second dry run passed before the full run.
+\item \emph{The B2 cell.} The plan names one shortfall test without saying which of its eight cells (two labels, two horizons, two scenario versions) decides. Implementing it on 12 November we chose the eight-quarter Recession cell of the shortfall label. The code comment justifies this as the only cell with enough cutoff years; that is not accurate, since the four-quarter Recession cell has \ShortBlocksFour{} year blocks against \ShortBlocksEight. An internal planning note had named the realized-shock version. A rule added in the same commit gives no verdict for cells with fewer than five year blocks, which excludes the realized-shock cells. All eight cells have negative skill (Table~\ref{tab:shortfall}).
+\item \emph{The 2015 shock.} The plan lists realized shocks at the February 2015, 2020 and 2022 cutoffs. The 2015 cutoff drops out of the realized-shock cells, because the rivals have no earlier observable labels to train on.
+\item \emph{Exploratory additions.} After a reader's comment we added, outside every confirmatory test, rivals that use no accounting data, and a pass in which co-registrants that share filings count as one firm.
+\end{itemize}
+Two choices predate this evaluation and condition it. The 16-quarter margin N3, which serves as the benchmark of the family, the combinations and the density test, was adopted as a base in the earlier evaluation after its first results showed it to be the most accurate rule; that evaluation's pre-specified base was the four-quarter margin N1. The ridge penalty of the out-of-sample logits is also inherited.
 
-\subsection{Outcomes}
-\emph{Raw cash burn} is the worst cumulative free cash flow (operating cash flow less capital expenditure) over a window, as a percentage of revenue in the four quarters before the cutoff; worse than $-10\%$ is \emph{severe}. In the COVID design the window is 2020Q1--2021Q2. \emph{Abnormal cash burn} subtracts the company's trailing quarterly free-cash-flow run-rate from every quarter of the window before cumulating, so a utility that always invests more than it earns is not counted as stressed; it measures the deterioration the shock caused. In the panel, the twin is calibrated and simulated over twelve quarters, and outcomes cover the eight quarters after the last quarter known at the cutoff: severe raw and abnormal burn, \emph{coverage collapse} (trailing EBIT/interest falling below $1.5\times$, for companies above it at the cutoff), and a \emph{dividend cut} (dividends in the next four quarters below half of the previous four, for payers). Outcomes are measured on the latest data.
+The full run took place on 13--14 November 2026 on x86 servers, every stage on the same architecture. Each result records the shard code digest (\texttt{\ShardDigest}), the analysis digest (\texttt{\AnalysisDigest}), the lock file (\texttt{\LockDigest}) and the snapshot digest. Earlier attempts at the full run were lost before their outputs were retrieved and produced no statistics. A few outputs that the plan lists are in the replication files but not in the paper: the reliability curves, the interval score, the per-firm Monte Carlo standard errors, the second point-forecast definition for v2-pre, and the model confidence sets for mean loss and for FCF.
 
-\subsection{The structural test}
-To test transmission separately from the scenario, we replace the twin's simulated revenue with the revenue the company actually reported over the eight quarters after the cutoff, run 500 paths, take the median path of operating and free cash flow quarter by quarter, and record its worst cumulative value as a share of trailing revenue. Two rules see the same realized revenue: a \emph{margin rule} that applies the trailing operating- or free-cash-flow margin to it, and, for free cash flow, a \emph{run-rate} that ignores revenue. The margin rule is the natural null for a model whose purpose is to capture operating leverage, working capital and financing. Besides correlations with realized cash, we report the \emph{incremental correlation} between the twin's deviation from the margin rule and the realized deviation from it: whether the twin knows where pass-through fails.
+\subsection{Pillar A: transmission}
+For every firm and every cutoff (15 February 2014--2024), the simulator is calibrated on the filings available at the cutoff. We replace its simulated revenue with the revenue the company actually reported over the following eight quarters and run 500 paths; the point forecast is the median of the paths' cumulative operating cash flow (and of FCF). The outcome is cumulative operating cash flow over the eight quarters as a percentage of revenue in the four quarters before the cutoff. This is a conditional evaluation: it measures how a given revenue path becomes cash, not whether the model can forecast revenue. Every rival sees the same realized revenue, quarter by quarter:
+\begin{enumerate}[label=N\arabic*]
+\item the trailing four-quarter cash-flow margin times revenue;
+\item the same over eight quarters;
+\item the same over 16 quarters, the window of the simulator's cost regression;
+\item the four-quarter margin shrunk toward the leave-one-out median margin of the firm's industry in the same year, with the weight chosen each year on earlier years;
+\item a per-firm regression of quarterly cash flow on revenue over 16 quarters (a fixed and a variable part: operating leverage without simulation);
+\item the same regression with the change in revenue added (working-capital timing).
+\end{enumerate}
+\noindent T0 is the simulator with its four feedback loops switched off and T1 the full simulator. In tables, ``Twin'' denotes the simulator.
+
+\paragraph{Confirmatory tests} (i) \emph{v3 against v2-pre} (S1): the statistic is the difference between the median absolute errors of the two specifications on the firm-years that both forecast. The decision uses a $t(G-1)$ interval over the $G$ yearly differences of medians; the test succeeds if its upper 95\% bound is below zero. A year-block bootstrap and a Diebold--Mariano test of the mean difference with firm$\times$year clustering accompany it. (ii) \emph{H2}, by the rule of the earlier evaluation: the incremental Spearman correlation of (T1 $-$ base) with (realized $-$ base) has a 95\% interval above zero against each of N3, N4 and N6, and T1's coefficient in an encompassing regression of the realized departure from N1 on the departures of T1, N3, N4 and N6 is significant at 5\%. (iii) \emph{Elasticity}: the ratio of the simulator's to the realized slope of cash flow on the revenue change lies in $[0.8, 1.25]$. The plan states that beating the 16-quarter margin is not required and that a failure to do so is reported as it is.
+
+\paragraph{Encompassing and combinations} Encompassing regressions are reported with two-way clustered standard errors and $t(G-1)$ critical values, and under absolute loss: a pairwise absolute-loss encompassing test and a median (LAD) regression of the outcome on the forecasts in levels \citep{fair1990}. Combinations add a fraction $w$ of one forecast's departure to a base, $\text{N3}+w(\text{T1}-\text{N3})$, with $w$ chosen each test year on earlier years and outcomes winsorized only at bounds from those years. Gains are tested with a Diebold--Mariano test under firm$\times$year clustering and a year-block bootstrap that re-estimates $w$ in each resample. Because the combination nests its base, the Diebold--Mariano test is conservative here \citep{clark2001}.
+
+\paragraph{The family} The pre-specified family has 16 comparisons: the simulator, the margin plus the simulator, the margin plus the four-quarter margin and the margin plus the regression, each against N3, for operating cash flow and FCF, under median and mean absolute error. We control its familywise error with the studentized stepwise method of \citet{romano2005} ($B=\FamB$, firm$\times$year bootstrap) and report Holm's adjustment for continuity. Over all 19 forecasters we compute the model confidence set at $\alpha=0.10$ \citep{hansen2011} and Hansen's test for superior predictive ability against N3. Both were developed for mean loss differentials; for median loss we apply the same bootstrap, and those results are heuristic.
+
+\subsection{Pillar B: distribution and stress}
+\paragraph{Density test (B1 in the plan)} The same runs give each firm-year a predictive distribution of eight-quarter cash flow given realized revenue. Its rivals are a Gaussian and an empirical distribution of the residuals of the 16-quarter margin, estimated on cutoffs up to $Y-3$. We compute the CRPS of each and the PIT histogram, and test the CRPS differences with a Diebold--Mariano test under firm$\times$year clustering. Success requires the simulator's CRPS to be lower than a rival's with $p<0.05$.
+
+\paragraph{Shortfall test (B2)} The forecast is the share of paths on which cash plus undrawn committed credit falls below zero within $k\in\{4,8\}$ quarters, under the Recession preset or, for 2020 and 2022, under each firm's industry's realized revenue shock. A realized shortfall is a credit event (an 8-K Item 1.03, 2.04 or 3.01; an acceleration or delisting notice filed with a completed acquisition or change of control is excluded) or cash below 25\% of its opening level together with an increase in total debt above 5\% of trailing revenue. The second label uses credit events alone. Rivals are a logit on opening cash to revenue, debt to assets and FCF margin, and Altman's Z$''$, both trained only on labels observable at the cutoff. Scores are the Brier and log scores with Murphy's decomposition. Success requires a Brier skill score above zero against the logit with a year-block interval that excludes zero. Firm-years inside a bankruptcy are excluded. As the plan specifies, the Recession version scores a scenario-conditional probability against outcomes in years that were mostly not recessions; the realized-shock version is the conditional counterpart.
+
+\paragraph{Credit-event check (B3, secondary)} The AUC of the simulator's baseline health score and breach probabilities for a bankruptcy petition and for the broader credit-event label.
 
 \subsection{Inference}
-Rank correlations and AUCs come with bootstrap confidence intervals (2{,}000 resamples; panel bootstraps resample firms). Comparisons between two predictors are paired, on the observations where both exist. Within-sector correlations correlate deviations of percentile ranks from GICS-sector means. Out-of-sample panel models are ridge-penalized logits with median imputation and missing-value indicators, winsorized at training-set percentiles; for test year $Y$ they are trained only on cutoffs up to $Y-3$, whose eight-quarter outcomes were reported by $Y$. Forecast comparisons use the CRPS scaled by mean quarterly revenue and Diebold--Mariano tests with standard errors clustered by firm and by forecast origin. We run many comparisons; individual $p$-values near 0.05 should be read with that in mind.
+Common shocks within a year matter for every test, and there are at most eleven cutoffs. We therefore cluster by firm and year \citep{cameron2011}, use $t(G-1)$ critical values with $G$ the number of years, report whether two-way variance matrices are positive semi-definite, and use year-block bootstraps where the decision depends on few years. With eight or eleven blocks these bootstraps have few distinct resamples, so we also report sign tests over years. The incremental correlations of the H2 rule are firm-clustered only, as in the earlier evaluation. Out-of-sample logits are trained, for test year $Y$, on cutoffs up to $Y-3$. Only the tests named above are confirmatory; S1 and the two pillar-B tests are single tests outside the family of 16. Monte Carlo seeds are common to all firms and specifications, so simulation noise is common across the comparisons.
 
-\section{Results}\label{sec:results}
+\section{Pillar A: transmission}\label{sec:pillarA}
 
-\subsection{Ranking fragility before COVID-19}
-Table~\ref{tab:covid} reports how well each predictor, frozen on 20 February 2020, ranks 2020--21 cash burn. The twin's stress score reaches $\rho$ = \CovRho{} (95\% CI \CovRhoLo--\CovRhoHi). It beats every classic benchmark: the best of them, \CovClassicName, reaches \CovClassicRho{} (paired difference \CovClassicDiff, $p\CovClassicP$), and the static stress test with the twin's own inputs reaches \CovStaticRho{} ($p\CovStaticP$). The advantage holds within sectors ($\rho$ = \CovWithin, 95\% CI \CovWithinLo--\CovWithinHi) and the twin's correlation is essentially unchanged without the five companies added for 2020 ($\rho$ = \CovNoAddedRho) and lower but positive without capital-intensive utilities ($\rho$ = \CovNoUtilRho; Appendix Table~\ref{tab:robust}). Simulating the demand-freeze scenario also improves on the health formula applied to the opening balance sheet ($\rho$ = \CovFormulaRho; difference \CovFormulaDiff, $p\CovFormulaP$) and on the twin's own baseline run ($\rho$ = \CovBaseRho; difference \CovStressBase, $p\CovStressBaseP$).
-
-The cash-flow benchmarks change the picture. The trailing free-cash-flow margin alone ranks cash burn with $\rho$ = \CovFcfRho{} (95\% CI \CovFcfLo--\CovFcfHi, $n$ = \CovFcfN), well above the twin, also within sectors ($\rho$ = \CovFcfWithin), and the cross-validated composite of all benchmarks reaches \CovCompRho. In the rank regression of Table~\ref{tab:covidreg}, which includes every benchmark, the formula and sector effects, the twin's $t$-statistic is \CovRegT{} while the free-cash-flow margin's is \CovRegFcfT. Companies that burned cash in 2020--21 were, to a large extent, companies that burned cash before.
-
-The abnormal-burn columns of Table~\ref{tab:covid} make the point directly. Measured against each company's own pre-2020 run-rate, the deterioration the shock caused is not ranked by the twin ($\rho$ = \AbnTwinRho, 95\% CI \AbnTwinLo--\AbnTwinHi), by Altman's Z$''$ ($\rho$ = \AbnAltmanRho), by the free-cash-flow margin ($\rho$ = \AbnFcfRho), or by the stress scenarios (Appendix Table~\ref{tab:scenarios}). Revenue volatility ($\rho$ = \AbnRevVolRho), capital intensity ($\rho$ = \AbnCapexRho) and the fixed-cost share ($\rho$ = \AbnFixedRho) carry modest signal, a composite fitted to all benchmarks reaches \AbnCompRho, and cash holdings are related with the opposite sign to the one a fragility measure would predict ($\rho$ = \AbnCashRho, 95\% CI \AbnCashLo--\AbnCashHi). The 2020 shock was concentrated in travel, leisure and energy for reasons --- a pandemic and an oil-price war --- that balance sheets do not reveal; a generic scenario applied to every company cannot recover them.
+\subsection{The corrected specification against the earlier one}
+Table~\ref{tab:specs} reports the headline numbers of the three specifications, with v3 shown under both its default and its walk-forward hyper-parameters, on the same \SpecN{} firm-years. The confirmatory test compares v3 with v2-pre on the \SOneN{} firm-years that both forecast. The median absolute error falls from \SOneMedVtwo{} to \SOneMedVthree{} percentage points of revenue (difference \SOneStat); the $t(\SOneG-1)$ interval of the yearly differences is \SOneLo{} to \SOneHi, the year-block interval \SOneBlockLo{} to \SOneBlockHi, and the difference is negative in all \SOneNeg{} years. The test \SOneVerdict. The v3 model with default hyper-parameters gives a similar difference (\SOneDefStat).
 
 \begin{table}[t]
 \centering\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\caption{Ranking 2020--21 cash burn with predictors frozen on 20 February 2020}
-\label{tab:covid}
-\input{tables/covid_predictors.tex}
+\caption{The specifications on the same firm-years}
+\label{tab:specs}
+\input{tables/rev3_specs.tex}
 \par\smallskip
 \begin{minipage}{\linewidth}\footnotesize
-Spearman correlation between each risk-oriented predictor and realized burn severity across S\&P~500 non-financial companies. Raw burn: worst cumulative free cash flow in 2020Q1--2021Q2 as a share of trailing revenue (\CovSevere{} companies below $-10\%$). Abnormal burn: the same after subtracting each company's pre-2020 free-cash-flow run-rate (\AbnN{} companies with a run-rate). ``Within sector'' correlates deviations from GICS-sector means of percentile ranks. ``Twin $-$ predictor'': paired bootstrap difference in $\rho$ on the companies where both exist. $^{*}$, $^{**}$, $^{***}$: $p<0.10, 0.05, 0.01$.
+Errors: median absolute error of eight-quarter operating cash flow, percentage points of trailing revenue. Elasticity ratio: the model's over the realized slope of cash flow on the revenue change (pre-specified range 0.8--1.25). Incr.\ $\rho$: incremental Spearman correlation against the 16-quarter margin. Enc.\ $t$: the simulator's $t$-statistic in the encompassing regression, two-way clustered. Bankruptcy AUC: baseline health score, petition within eight quarters. Mean CRPS: density test, operating cash flow. v3 is the pre-specified model with walk-forward hyper-parameters.
 \end{minipage}
 \end{table}
 
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{figures/covid.pdf}
-\caption{Left: the twin's stress health score on 20 February 2020 against realized worst cumulative free cash flow in 2020--21. Right: share of companies with a severe cash burn by quintile of the twin's stress score and of Altman's Z$''$.}
-\label{fig:covid}
-\end{figure}
-
-\begin{table}[t]
-\centering\footnotesize
-\begin{threeparttable}
-\caption{Rank regression of 2020--21 raw cash-burn severity}
-\label{tab:covidreg}
-\input{tables/covid_regression.tex}
-\begin{tablenotes}\footnotesize
-\item OLS of the percentile rank of realized burn severity on percentile ranks of the predictors (missing values at the median rank), with GICS sector fixed effects and HC3 standard errors. Benchmark coefficients are not interpretable individually because the benchmarks are strongly correlated.
-\end{tablenotes}
-\end{threeparttable}
-\end{table}
-
-\subsection{Companies that did not survive}
-Table~\ref{tab:bankrupt} adds the \BkN{} companies that filed for Chapter~11 in 2020. Against all \BkSurv{} S\&P companies the twin's stress score separates them with an AUC of \BkAuc, but size alone reaches \BkSize, because index members are large. Restricting survivors to companies no larger than the 90th percentile of the bankrupt firms leaves \BkSmSurv{} survivors and \BkSmBk{} bankrupt firms. There the twin's AUC is \BkSmTwin{} (95\% CI \BkSmTwinLo--\BkSmTwinHi), against \BkSmAltman{} for Altman's Z$''$ (difference \BkSmTwinAltmanDiff, $p\BkSmTwinAltmanP$), \BkSmIcr{} for interest coverage ($p\BkSmTwinIcrP$), \BkSmFcf{} for the free-cash-flow margin ($p\BkSmTwinFcfP$; available for only \BkFcfBk{} bankrupt firms) and \BkSmSize{} for size. The health formula on the opening balance sheet, however, reaches \BkSmFormula{} (difference \BkSmTwinFormulaDiff, $p\BkSmTwinFormulaP$): what separates the bankruptcies is the combination of runway, coverage, leverage and solvency in the score, not the simulation. The stress scenario even hurts here: in the full sample the stress score is worse than the twin's baseline score (difference \BkStressBase, $p\BkStressBaseP$), possibly because a uniform demand freeze pushes many healthy companies toward the bottom of the scale and compresses the ranking. Two caveats apply: the bankrupt firms are a convenience sample, and the survivors survived until 2026, which makes them easier to separate than the 2020 population would have been.
-
-\begin{table}[t]
-\centering\footnotesize
-\begin{threeparttable}
-\caption{Chapter~11 filers of 2020 versus S\&P~500 survivors, predictors frozen on 20 February 2020}
-\label{tab:bankrupt}
-\input{tables/bankruptcy.tex}
-\begin{tablenotes}\footnotesize
-\item AUC for separating 2020 Chapter~11 filers from S\&P~500 non-financial companies. Paired differences use the companies where both predictors exist. Size-matched: survivors no larger than the 90th percentile of bankrupt firms' revenue. $^{*}$, $^{**}$, $^{***}$: $p<0.10, 0.05, 0.01$.
-\end{tablenotes}
-\end{threeparttable}
-\end{table}
-
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{figures/bankrupt.pdf}
-\caption{Distribution of the twin's stress health score on 20 February 2020 for S\&P~500 non-financial companies and for companies that filed for Chapter~11 in 2020.}
-\label{fig:bankrupt}
-\end{figure}
-
-\subsection{Translating a shock into cash}
-Table~\ref{tab:structural} reports the structural test. In 2020, among the \StrCovDownN{} companies whose revenue over the eight quarters after the cutoff fell by more than 10\%, the twin's simulated operating cash flow correlates with the realized one at $\rho$ = \StrCovDownCfoTwin, against \StrCovDownCfoMargin{} for the margin rule ($p\StrCovDownCfoP$); for free cash flow the figures are \StrCovDownFcfTwin{} and \StrCovDownFcfMargin{} ($p\StrCovDownFcfP$). When revenue collapses, the cash response is shaped by fixed costs, working-capital releases, customer-deposit refunds and maturing debt, which a proportional rule ignores and the twin models. Carnival is the extreme case: with its realized revenue, the twin reproduces the timing and shape of the collapse in free cash flow but understates its depth (Figure~\ref{fig:ccl}).
-
-This advantage does not generalize to all revenue declines: across the \StrPanDownN{} firm-years of the 2014--2023 panel with such declines, twin and rule are level ($\rho$ = \StrPanDownCfoTwin{} against \StrPanDownCfoMargin). Over the whole panel (\StrPanN{} firm-years of \StrPanFirms{} companies), the margin rule is better in levels: its median absolute error is \StrPanMaeMargin{} percentage points of revenue against \StrPanMaeTwin{} for the twin, and the twin is closer in \StrPanCloser{} of cases. But the twin knows where the rule goes wrong. The correlation between the twin's deviation from the rule and the realized deviation is \StrPanIncr{} (95\% CI \StrPanIncrLo--\StrPanIncrHi), and it is positive in every year, from \StrPanYearMin{} in \StrPanYearMinYear{} to \StrPanYearMax{} (Figure~\ref{fig:structural}). The practical implication is a combination: the margin rule for the level, and the twin for the direction and size of departures from it.
+\paragraph{The tails} The improvement is in the typical error, not in the mean. The mean absolute difference is \SOneDmMean{} points in v3's disfavour (Diebold--Mariano $p=\SOneDmP$). Table~\ref{tab:tails} shows why: the corrections leave the 99th percentile of the error unchanged but produce a few explosive firm-years. Under v3, \TailThousandVthree{} firm-years have an absolute error above 1{,}000 points of trailing revenue, against \TailThousandVtwopre{} under v2-pre, and the largest (\TailTopName, \TailTopYear) is \TailTopErr{} points. The 20 largest increases account for \TailTopShare{} of the mean difference; without the 0.1\% largest differences, the mean difference is \TailTrimDiff{} points in v3's favour. The cases are of two kinds. Most are firms whose revenue at the cutoff was close to zero and then jumped, such as biotechnology companies with collaboration payments and cruise lines in 2021. In these the correction F3 misfires. F3 moves fixed costs a fraction $\lambda$ per quarter toward a target proportional to revenue, with the ratio of fixed costs to base revenue at the cutoff as the factor of proportion. For a firm whose fixed costs are hundreds of times its base revenue, a one-off revenue spike sets a fixed-cost target hundreds of times too high, and the costs stay after revenue falls back. In the largest case the ratio is about 300, a single collaboration payment raised quarterly revenue several thousandfold, and the simulated cash flow of the following quarters is a loss of hundreds of thousands of percent of trailing revenue (\texttt{engine/scripts/diagnose\_tail.py} reproduces this). The plan specified F3 with a flag for acquisitions but with no bound on the target and no test of whether a revenue change is permanent. The other cases (Caleres, Union Carbide) also have large errors under v2-pre and point to problems in the data. We did not correct either kind after seeing them, because a bound chosen now would be a new, post-hoc specification; it belongs to the next version of the model, to be evaluated on new data. Every mean-based statistic below is affected by these cases, and we say where.
 
 \begin{table}[t]
 \centering\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\caption{The structural test: realized revenue fed into the twin}
-\label{tab:structural}
-\input{tables/structural.tex}
+\caption{The tails of the absolute errors of eight-quarter operating cash flow}
+\label{tab:tails}
+\input{tables/rev3_tails.tex}
 \par\smallskip
 \begin{minipage}{\linewidth}\footnotesize
-Worst cumulative operating or free cash flow over the eight quarters after the cutoff, as a share of trailing revenue, with the realized revenue of those quarters given to the twin and to the margin rule (trailing cash-flow margin times realized revenue). ``Difference'': paired bootstrap difference in $\rho$ (panel: clustered by firm). Incremental $\rho$: correlation of (twin $-$ rule) with (realized $-$ rule). 2020 cutoff: 20 February 2020; panel cutoffs: 15 February 2014--2023. $^{*}$, $^{**}$, $^{***}$: $p<0.10, 0.05, 0.01$.
+Absolute error in percentage points of trailing four-quarter revenue, all firm-years with an error in the specification. Lower panel: the firm-years with the largest increase in absolute error from v2-pre to v3.
 \end{minipage}
 \end{table}
 
+\paragraph{The ladder} Table~\ref{tab:ladder} adds the corrections one at a time on the firm-years of a fixed sample of 1{,}000 firms (\LadN{} firm-years). It is descriptive, by the plan. Of the fall in the median error from \LadPreExact{} to \LadThreeDef, the consistent residual and tax (F5) contributes about a third and the posterior cost prior (F1) \LadOneDrop{} points, about half. The earlier specification shrank every firm's costs toward a 35\% fixed share with a weight that did not depend on how much its revenue had varied. The corrections to the data layer change the sample more than the errors: the legacy layer gives \LadLegacy{} on \LadLegacyN{} firm-years.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{The ladder of corrections (descriptive; firm-years of a fixed sample of 1{,}000 firms)}
+\label{tab:ladder}
+\input{tables/rev3_ladder.tex}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+Corrections added cumulatively in the pre-specified order. The legacy data layer row uses the earlier loader, so its firm-years differ.
+\end{minipage}
+\end{table}
+
+\subsection{Levels and the response to revenue}
+The corrections do not change the ranking of the models in levels (Table~\ref{tab:transmission}, Figure~\ref{fig:ladder}). The 16-quarter margin is the most accurate model, with a median absolute error of \TrMaeNthree{} percentage points; the four-quarter margin reaches \TrMaeNone, the regressions \TrMaeNfive{} and \TrMaeNsix, and the simulator \TrMaeTone{} (\TrMaeTzero{} without loops). The rules need 16 quarters of cash flow and therefore forecast fewer firm-years than the simulator; in the family, which uses common firm-years, the simulator is worse than the margin by \FamTwinMedDiff{} points of median error (Romano--Wolf $p=\FamTwinMedRw$).
+
+The direction of the simulator's errors has changed. In a regression of each eight-quarter total on the revenue change, v2-pre's cash flow responded \ElastVtwopre{} times as strongly as firms' does: its fixed-cost prior turned revenue changes into cash changes that were too large. Under v3 the ratio is \ElastRatioExact{} (simulator \ElastCfoTwin, realized \ElastCfoReal), \ElastVerdict{} the pre-specified range, so the elasticity criterion fails. It is close to the boundary and sensitive to the sample: with the default hyper-parameters the ratio is \ElastVthreedef{}, and with walk-forward choices on the ladder sample \LadElastWf, both inside the range; the criterion carries no interval. The walk-forward rule chose weak cost priors (prior s.d.\ \SelTauMode{} in most years, no prior in the first) and fixed costs that adjust to permanent revenue changes at a rate of \SelLamMin--\SelLamMax. It selected them by median error, which they lower slightly on the full sample (\FullThreeDef{} to \FullThreeWf) but not on the ladder sample (\LadThreeDef{} to \LadThreeWf). Together they make costs too variable, so the model now underreacts.
+
 \begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{figures/structural.pdf}
-\caption{Incremental correlation between the twin's and the realized departure of operating cash flow from the margin rule, by cutoff year (bars), and its pooled 95\% confidence interval (band).}
-\label{fig:structural}
+\centering\includegraphics[width=\linewidth]{figures/ladder.pdf}
+\caption{Median absolute error of eight models of cumulative operating cash flow over the eight quarters after each cutoff, given the realized revenue path (v3); \TrN{} firm-years, 2014--2024. ``Twin'' denotes the simulator.}
+\label{fig:ladder}
 \end{figure}
 
-\subsection{A decade of distress}
-Table~\ref{tab:panel} summarizes \PanFirmYears{} firm-years of \PanFirms{} companies with cutoffs from \PanYears. The twin's baseline health score predicts severe raw cash burn over the next eight quarters with an AUC of \PanTwinAuc, above the health formula (\PanFormulaAuc, $p\PanFormulaP$), Altman's Z$''$ (\PanAltmanAuc) and interest coverage (\PanIcrAuc), but below the trailing free-cash-flow margin (\PanFcfAuc). Out of sample (test years \PanOosYears), a logit with all benchmarks and the formula reaches \PanOosBench{}, and adding the twin changes it by \PanOosDelta. For abnormal burn the twin has no skill (AUC \PanAbnTwinAuc); for coverage collapse, the current coverage ratio is the best predictor; and for dividend cuts the twin is comparable with the benchmarks without adding to them. Year by year (Figure~\ref{fig:panel}), the free-cash-flow margin is the best predictor in \PanFcfBestYears{} of \PanYearCount{} years, and Altman's Z$''$ beats the twin in 2014, 2015 and 2017.
+\begin{table}[t]
+\centering\scriptsize
+\caption{Transmission: realized revenue given to the simulator and to six simple rules (v3)}
+\label{tab:transmission}
+\input{tables/transmission.tex}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+Outcome: cumulative operating (free) cash flow over the eight quarters after the cutoff, percentage points of trailing revenue. Errors: median and winsorized mean absolute error, each model on the firm-years it forecasts. $\rho$: Spearman correlation with the realized outcome. Incremental $\rho$: correlation of (model $-$ base) with (realized $-$ base); firm-clustered bootstrap CI.
+\end{minipage}
+\end{table}
+
+The test needs eight reported quarters after the cutoff, so it conditions on survival. \AttrShare{} of the firm-years qualify, but only \AttrShareBk{} of those followed by a bankruptcy petition, against \AttrShareNonBk{} of the others. Reweighting by the inverse of the estimated probability of survival changes the median errors little (simulator \AttrTwinIpw, 16-quarter margin \AttrSixteenIpw): the ranking of the models does not depend on the selection, but the transmission results say little about firms in their last quarters before failure.
+
+\subsection{Information beyond the rules}
+Against the four-quarter margin the simulator's incremental correlation is \TrIncrTwin{} (95\% CI \TrIncrTwinLo--\TrIncrTwinHi), and the 16-quarter margin's is \TrIncrSixteen: against a noisy base, any less noisy estimate of the persistent margin looks informative. Against the stronger bases the simulator still carries information. Its incremental correlation with the residual of the 16-quarter margin is \TrTwinVsSixteen{} (CI \TrTwinVsSixteenLo--\TrTwinVsSixteenHi), of the shrunk margin \TrTwinVsShrunk{} and of the regression with timing \TrTwinVsReg. In the encompassing regression (Table~\ref{tab:encompassing}) its $t$-statistic is \TrEncTwinT{} with firm clustering and \TrEncTwinTTwoWay{} with firm and year clustering. By the pre-specified rule, H2 \TrVerdict, as it does in every specification (Table~\ref{tab:specs}).
+
+The encompassing evidence rests on squared loss and winsorized data. A second implementation of the two-way variance, with the $t(G-1)$ adjustment, gives $t=\EncTGOne$ against a critical value of \EncTGOneCrit; its variance matrix is \EncTGOnePsd, so this number should be read with care. Under absolute loss on unwinsorized data the evidence is not detectable. The pairwise test that the 16-quarter margin encompasses the simulator gives $t=\EncAbsSixteen$ (one-sided $p=\EncAbsSixteenP$), but neither direction rejects, so with the heavy tails of Table~\ref{tab:tails} the test has little power. In a median regression of the outcome on all five forecasts the simulator's coefficient is \EncLadCoef{} ($t=\EncLadT$), while the timing regression keeps a significant weight ($t=\EncLadRegT$). The five forecasts are highly collinear, and a median regression can put a zero weight on one of them even when it is informative. We read these results as saying that the simulator's departures are informative about the mean of cash flow, and that we cannot show they are informative about the typical firm.
+
+\subsection{How much it is worth}
+Adding a fraction $w$ of the simulator's departure to the 16-quarter margin, with $w$ between \LamMin{} and \LamMax{} in every year, lowers the winsorized mean absolute error by \GainPct{} (year-block CI \GainLo--\GainHi). The gain is positive in \GainPos{} of \GainYears{} years (sign test $p=\GainSignP$; Diebold--Mariano $p=\GainDmP$); for FCF it is \GainFcfPct. On raw absolute errors, however, the combination is worse than the margin by \GainRawMean{} points on average ($p=\GainRawP$), because of the explosive firm-years. Combining forecasts helps even when the second forecast is worse \citep{bates1969,clemen1989,timmermann2006}, so the relevant comparison is with the margin combined in the same way with a simple rule. Against the margin combined with the cash-revenue regression, the simulator's combination is better by \GainRegPct{} of the error (CI \GainRegLo--\GainRegHi). Against the margin combined with the four-quarter margin it is better by \GainFourPct, but the interval includes zero (\GainFourLo--\GainFourHi) and the gain is positive in only \GainFourPos{} of \GainYears{} years. The loops contribute almost nothing: the combination built from the loop-free simulator is only \GainLoopsPct{} worse. An implementation of the combinations from the earlier evaluation (Appendix Table~\ref{tab:hybrid}) gives different verdicts on these two comparisons; it uses full-sample winsorization bounds and a firm-clustered bootstrap, and the pre-specified implementation reported here governs.
+
+In the family of 16 (Table~\ref{tab:family}), \FamRejects{} comparisons reject at 5\% after the Romano--Wolf correction. The simulator alone is worse than the margin in all four cells. The margin plus the simulator is better than the margin under mean absolute error (by \FamCombMeanDiff{} points, $p=\FamCombMeanRw$) but not under median absolute error (\FamCombMedDiff, $p=\FamCombMedRw$); the margin plus the regression is also better under mean error ($p=\FamRegMeanRw$). Hansen's test rejects that no member of the family beats the margin under mean error ($p=\SpaCfoMean$ for operating cash flow, \SpaFcfMean{} for FCF) but not under median error ($p=\SpaCfoMed$ and \SpaFcfMed). The model confidence set for the median error of operating cash flow contains \McsSize{} of the 19 forecasters. It excludes the simulator alone ($p_{\mathrm{MCS}}=\McsTwinP$) and contains the 16-quarter margin and every combination built on it. The simulator's combination is the last model standing ($p_{\mathrm{MCS}}=\McsCombP$), but at this level the data cannot distinguish it from the margin alone or from the margin's other combinations.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{The pre-specified family of 16 comparisons against the 16-quarter margin}
+\label{tab:family}
+\input{tables/rev3_family.tex}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+$\Delta$: difference in median or mean absolute error (percentage points of revenue), positive when the forecast is worse than the margin; common firm-years. Combinations use year-by-year weights chosen on earlier years. CI and $p$: firm$\times$year bootstrap; Romano--Wolf: studentized stepwise familywise $p$-value; Holm: for continuity.
+\end{minipage}
+\end{table}
+
+\section{Pillar B: distribution and stress}\label{sec:pillarB}
+
+\subsection{Density of cash flow given revenue}
+Table~\ref{tab:density} reports the density test on \DenN{} firm-years. The simulator fails against both rivals. Its mean CRPS for operating cash flow is \DenCrpsTwin, against \DenCrpsGauss{} for the Gaussian and \DenCrpsEmp{} for the empirical residual distribution. Neither difference is significant, because the CRPS differences are extremely heavy-tailed and a single year (\DenWorstYear, mean difference \DenWorstDiff) dominates them. By year, the simulator has the lower mean CRPS than the Gaussian in \DenBetterGauss{} of \DenYears{} years, but the Gaussian rival is itself badly calibrated: most of its PIT values fall in the two middle deciles. The empirical rival is the informative comparison, and the simulator beats it in only \DenBetterEmp{} of \DenYears{} years.
+
+The PIT histogram shows what is wrong. \DenPitTails{} of outcomes fall in the outer deciles of the simulator's distribution (\DenPitLow{} in the lowest, \DenPitHigh{} in the highest), against 20\% for a calibrated forecast and \DenPitEmpTails{} for the empirical rival, and its 90\% interval covers \DenCov{} of outcomes (\DenCovFcf{} for FCF). Given the realized revenue, the only uncertainty left in the model is in costs, working capital and financing, and its shock processes put far too little there. The mean CRPS also rises from \CrpsVtwopre{} under v2-pre to \CrpsVthree{} under v3 (Table~\ref{tab:specs}), largely through the explosive firm-years of Table~\ref{tab:tails}. The distributions that the simulator reports describe its simulated paths; they are not calibrated forecasts. Online conformal rescaling of the four-quarter intervals, reported in Appendix~\ref{app:online}, restores average coverage but not in the stress year.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Density test: predictive distributions of eight-quarter cash flow given realized revenue}
+\label{tab:density}
+\input{tables/rev3_density.tex}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+CRPS in percentage points of trailing revenue. Rivals: Gaussian and empirical distributions of the residuals of the 16-quarter margin, estimated on cutoffs up to $Y-3$. DM $t$: Diebold--Mariano statistic of the CRPS difference (positive: simulator worse), clustered by firm and year. Years sim.\ better: test years in which the simulator's mean CRPS is lower. Verdict: the pre-specified rule ($p<0.05$ in the simulator's favour).
+\end{minipage}
+\end{table}
+
+\subsection{Liquidity shortfall}
+Table~\ref{tab:shortfall} reports the shortfall test. In the decisive cell (eight quarters, Recession preset; \ShortN{} firm-years, \ShortEv{} shortfalls), the simulator's Brier score is \ShortBrierTwin{} against \ShortBrierLogit{} for the logit, a Brier skill score of \ShortBss{} with a year-block interval of \ShortBssLo{} to \ShortBssHi. The test \ShortVerdict. All eight cells, including the realized-shock version and the credit-event label, have negative skill (\ShortCellsMin{} to \ShortCellsMax).
+
+The rival is not strong. The logit's Brier score improves on the climatological forecast (\ShortClim) by only \ShortLogitClimBss, so failing against it means, in effect, failing against the base rate. The decomposition locates the failure in calibration. The simulator's resolution (\ShortRes) equals the logit's (\ShortResLogit), so it separates firms as well as three ratios do, but its reliability term (\ShortRel) is large. Its average probability is \ShortMeanP{} against a realized rate of \ShortBase{}; \ShortLowBinShare{} of firm-years receive a probability below 10\%, and \ShortLowBinRate{} of those suffer a shortfall. Its log score (\ShortLogTwin, against \ShortLogLogit{} for the logit) depends on how near-zero probabilities are bounded and confirms the miscalibration. We have not tested why most shortfalls happen to firms whose simulated paths keep liquidity. Two explanations are possible: the model's treasury refinances maturities and draws credit lines that firms did not or could not use, and the label is dominated by delisting notices (Item 3.01 accounts for \CeEvDelist{} of the \CeEv{} credit events), which need not follow from a lack of cash. A label restricted to petitions, accelerations and the cash criterion would separate the two; we leave it to future work.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Shortfall test: probability that cash plus undrawn credit falls below zero}
+\label{tab:shortfall}
+\resizebox{\linewidth}{!}{\input{tables/rev3_shortfall.tex}}
+\par\smallskip
+\begin{minipage}{\linewidth}\footnotesize
+Forecast: share of paths with cash plus undrawn committed credit below zero within the horizon. Shortfall label: credit event (8-K Item 1.03, 2.04, 3.01) or cash below 25\% of opening with debt up by more than 5\% of trailing revenue; credit-event label: the 8-K items alone. Industry shock: cutoffs 2020 and 2022. Logit: opening cash/revenue, debt/assets and FCF margin; logit and Altman Z$''$ trained on labels observable at the cutoff. BSS: Brier skill score $1-\mathrm{BS}_{\text{sim}}/\mathrm{BS}_{\text{logit}}$. Rel./res.: the simulator's reliability and resolution \citep{murphy1973}. The decisive cell is the shortfall label, eight quarters, Recession preset.
+\end{minipage}
+\end{table}
+
+\subsection{Credit events}
+As a ranking of firms the simulator's health score is better than the probabilities the shortfall test scores (Table~\ref{tab:credit}). It predicts a bankruptcy petition within eight quarters with an AUC of \BkAucTwin, against \BkAucZ{} for Altman's Z$''$, and the broader credit event with \CeAucTwin{} (CI \CeAucTwinLo--\CeAucTwinHi) against \CeAucZ{} (CI \CeAucZLo--\CeAucZHi); the second pair of intervals overlaps. The health score, however, ranks no better than Ohlson's O-score or than its own formula applied to the opening balance sheet without simulation (Section~\ref{sec:secondary}). This sample (\BkNThree{} firm-years, \BkEvThree{} petitions) excludes firm-years inside a bankruptcy and differs slightly from the census sample of Section~\ref{sec:secondary}.
 
 \begin{table}[t]
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
-\caption{Distress over the next eight quarters, \PanYears{} panel}
-\label{tab:panel}
-\input{tables/panel.tex}
+\caption{Credit-event check: AUC of credit events within the horizon}
+\label{tab:credit}
+\resizebox{\linewidth}{!}{\input{tables/rev3_credit.tex}}
 \par\smallskip
 \begin{minipage}{\linewidth}\footnotesize
-Twin: baseline health score (no stress scenario). Formula: the health formula on the opening balance sheet. Out-of-sample logits are ridge-penalized and trained for each test year on cutoffs at least three years earlier; ``Benchmarks'' contains all thirteen benchmarks and the formula, and ``+ Twin'' adds the twin's baseline health, baseline breach probability and recession-scenario health. $\Delta$: difference in AUC with a firm-clustered paired bootstrap CI. $^{*}$, $^{**}$, $^{***}$: $p<0.10, 0.05, 0.01$.
+Simulator health: baseline health score (sign reversed), with firm-clustered 95\% CI. Breach probabilities: baseline and Recession preset, eight quarters. Credit event: 8-K Items 1.03, 2.04 or 3.01, excluding those filed with a completed acquisition or change of control.
 \end{minipage}
 \end{table}
 
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{figures/panel_auc.pdf}
-\caption{AUC for severe raw cash burn in the next eight quarters, by cutoff year.}
-\label{fig:panel}
-\end{figure}
+\section{Secondary evidence}\label{sec:secondary}
 
-\subsection{Feedback loops}
-Table~\ref{tab:ablations} switches off each loop. The ranking by stress health barely changes, even without any loop (change \AblHealthLoss, $p\AblHealthP$), and in the panel a twin without loops predicts cash burn just as well (AUC \PanNoLoopsAuc{} against \PanTwinAuc). The loops matter more for the breach probability: for raw burn, removing the market-access cliff (R2) lowers its correlation by \AblRtwoLoss{} ($p\AblRtwoP$). For abnormal burn the same ablation goes the other way (\AblAbnRtwoLoss, $p\AblAbnRtwoP$). Given the number of comparisons, we read this as no reliable evidence that the loops improve rankings. Their role is in scenario analysis --- they determine whether and when a stressed company runs out of cash --- which a cross-sectional ranking test does not measure.
+\paragraph{Ranking firms (H1, descriptive)} On the census, across \BkPanN{} firm-years with \BkPanEv{} petitions within eight quarters at \BkPanFirms{} companies, the simulator's baseline score has an AUC of \BkPanTwin, its own scoring formula applied to the opening balance sheet without simulation \BkPanFormula{} (difference \BkPanFormulaDiff, $p\BkPanFormulaP$), Ohlson's O-score \BkPanOhlson{} and Altman's Z$''$ \BkPanAltman{} (Table~\ref{tab:bankruptcy}). Among the \BkWeakN{} firm-years that were already weak, which account for \BkWeakShare{} of petitions, the simulator reaches \BkWeakTwin{} and the formula \BkWeakFormula{} ($p\BkWeakFormulaP$ unadjusted, \HolmWeak{} after Holm's adjustment; Table~\ref{tab:holm}). For severe cash burn the simulator reaches \PanTwinAuc, below the trailing FCF margin (\PanFcfAuc), and for abnormal burn it has no skill (\PanAbnTwinAuc). H1, that the stress score ranks distress better than the trailing FCF margin and its own formula, is rejected.
 
-\begin{table}[t]
-\centering\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\begin{threeparttable}
-\caption{Loop ablations, COVID cross-section}
-\label{tab:ablations}
-\input{tables/ablations.tex}
-\begin{tablenotes}\footnotesize
-\item Spearman correlation between versions of the twin under the demand-freeze scenario and realized 2020--21 burn severity. ``Loss'': paired bootstrap difference between the full and the ablated twin (positive: the loop helps). $^{*}$, $^{**}$, $^{***}$: $p<0.10, 0.05, 0.01$.
-\end{tablenotes}
-\end{threeparttable}
-\end{table}
+\paragraph{Feedback loops (H3, descriptive)} Given realized revenue, the simulator's event probabilities add to a logit of a static runway rule and the scores \DecCashDelta{} in AUC for cash falling below half, \DecDebtDelta{} for new borrowing and \DecCapexDelta{} for capex cuts, with intervals above zero, and \DecDivDelta{} for dividend cuts, with an interval that touches zero (Table~\ref{tab:decisions}). Two loops are the only channel through which the model produces some events at all: without the market-access cliff its cash practically never falls below half (AUC \DecCashNoRtwo{} against \DecCashTwin), and without cash conservation dividends are never cut. By the rule written for it, H3 is \HThreeVerdict, but for those events the comparator never produces the event, so the gain is mechanical; at a 70\% cash threshold, where the loop-free model does produce it, it predicts slightly better (Table~\ref{tab:thresholds}). We read H3 as a statement about the model's structure.
 
-\subsection{Forecast accuracy and calibration}
-Table~\ref{tab:fc} compares the twin's four-quarter predictive distributions with a seasonal random walk with historical spread and with an ETS model \citep{hyndman2008} (additive errors, damped trend and seasonality on log revenue; simple exponential smoothing for cash), on \FcRevN{} revenue forecast--horizon pairs (about \FcRevFc{} four-quarter forecasts). The twin's scaled CRPS for revenue is \FcRevRw{} lower than the random walk's and \FcRevEts{} lower than ETS's (two-way clustered $t$ = \FcRevRwT{} and \FcRevEtsT). For cash, both benchmarks are better (skill \FcCashRw{} and \FcCashEts): treasury decisions are discretionary, and the twin models them as noise around policies inferred from history.
+\paragraph{Downturns as decompositions} Given each industry's realized revenue shock in the 2015, 2020 and 2022 downturns, the simulator's fragility score is associated with abnormal cash burn in rank regressions that control for the shock, the FCF margin and the health formula ($t=\EpiFifteenTRobust$, \EpiTwentyTRobust{} and \EpiTwentyTwoTRobust{} with industry clustering), so the rule of the earlier evaluation, a $t$-statistic above 2 in 2015 and 2022, is met. Because the shock is realized, this is a decomposition, not a forecast: once the hit is known, the simulated fragility is associated with who bleeds most, but filings cannot say whom a downturn will hit (Appendix~\ref{app:online}).
 
-Raw predictive intervals are too narrow (Figure~\ref{fig:cal}). In the weekly validation run of the software, which pools \NForecasts{} revenue and cash forecast--horizon pairs, the nominal 90\% revenue interval covers \RevRawNinety{} of outcomes; online split-conformal rescaling \citep{vovk2005,gibbs2021}, using only errors from earlier cutoffs, restores coverage to \RevConfNinety{} for revenue and \CashConfNinety{} for cash.
+\paragraph{Non-accounting rivals (exploratory)} Firm age, recent restatements and non-reliance filings, late-filing notices and the industry's base rate predict a petition with an AUC of \RivAucNonacc{} on \RivN{} test firm-years (\RivEv{} events), against \RivAucBench{} for the accounting benchmarks and \RivAucTwin{} for the simulator. Adding the simulator to both raises the AUC by \RivTwinBeyond{} (CI \RivTwinBeyondLo--\RivTwinBeyondHi). Counting co-registrants that share filings as one firm leaves the cash-flow comparisons unchanged, since it affects only event counts and clusters.
 
-\begin{table}[t]
-\centering\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\begin{threeparttable}
-\caption{Four-quarter probabilistic forecasts}
-\label{tab:fc}
-\input{tables/forecasts.tex}
-\begin{tablenotes}\footnotesize
-\item Pairs: forecast--horizon pairs for which all three models produced a distribution. Skill: $1-\overline{\mathrm{CRPS}}_{\text{twin}}/\overline{\mathrm{CRPS}}_{\text{benchmark}}$ with each CRPS scaled by mean quarterly revenue; pooled: in unscaled dollars. Better: share of pairs where the twin's CRPS is lower. DM $t$: Diebold--Mariano statistic on scaled CRPS differences, clustered by firm and origin (negative: the twin is better).
-\end{tablenotes}
-\end{threeparttable}
-\end{table}
+\section{Discussion}\label{sec:discussion}
 
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{figures/calibration.pdf}
-\caption{Probability integral transform histograms of the twin's raw forecasts (dashed: uniform) and raw 90\% interval coverage by cutoff year, from the weekly validation run. The U-shape shows that raw intervals are too narrow; cutoffs whose window contains the 2020 shock are the worst.}
-\label{fig:cal}
-\end{figure}
+\paragraph{The verdicts} Of the pre-specified tests, S1 succeeds, H2 survives by its rule, and the elasticity criterion and both pillar-B tests fail. The corrections were bug fixes, and they improved the typical error in every year. They did not make the simulator better than persistence, they overshot the response to revenue, and in a few firm-years whose revenue jumped from almost nothing they made the errors explode.
 
-\begin{figure}[t]
-\centering\includegraphics[width=\linewidth]{figures/carnival.pdf}
-\caption{Carnival. Left: revenue forecasts of the twin frozen in February 2020 under the baseline and the demand-freeze scenario, against reported revenue. Right: the structural test for Carnival, with realized revenue fed into the twin (cumulative free cash flow \StructCCLCovidModel{} simulated against \StructCCLCovidActual{} realized, quarterly correlation \StructCCLCovidCorr).}
-\label{fig:ccl}
-\end{figure}
+\paragraph{Point forecasts} The simulator's departures from a long-window margin carry information about mean cash flow, which a small weight on them recovers out of sample in winsorized data. The gain is a few percent of the mean absolute error. Part of it is the generic benefit of combining forecasts, it is absent under median loss and on raw losses, and the model confidence set does not separate it from the margin's other combinations. A user who wants to use the simulator for point forecasts could shrink it toward the 16-quarter margin with a weight of about 0.2; the evidence supports a gain of a few percent in mean absolute error, and no more.
 
-\section{Discussion and limitations}\label{sec:discussion}
+\paragraph{Uncertainty} The simulator's distributions are too narrow and its shortfall probabilities miscalibrated. Its path distribution should therefore not be reported as a probability without recalibration against outcomes. Whether the problem lies in the shock processes, in the treasury rules or in the outcome labels is not settled here. The simulator can still do scenario arithmetic (how much new borrowing a stated revenue path requires, when maturities bind), but this paper does not test the accuracy of such statements.
 
-\paragraph{What a twin is for.} The evidence separates the two halves of a stress test. Ranking companies by fragility under a generic scenario mostly reproduces what persistent cash-flow characteristics already reveal, and neither the twin nor the classic distress scores anticipated who the 2020 shock would hit. Translating a given shock into cash is different: there the simulated mechanics add information about departures from a proportional rule, consistently over ten years, although the rule remains the better point estimate. A filing-based twin is therefore most useful where the shock is specified --- scenario analysis, planning, covenant and liquidity headroom under a stated path for revenue --- and least useful as an unconditional early-warning score. Figure~\ref{fig:ccl} illustrates both halves for Carnival.
+\paragraph{External validity} The universe is non-financial SEC filers reporting in US GAAP and US dollars with at least \$50 million of revenue. The pipeline depends on standardized, tagged, point-in-time disclosure, which exists in comparable form only under SEC XBRL and, since 2020--21, the European Single Electronic Format for annual reports. Among the \SmallN{} firm-years of firms with \$10--50 million of revenue, the pattern is the same: the simulator's median cash-flow error is \SmallMaeTwin{} against \SmallMaeSixteen{} for the 16-quarter margin, and its bankruptcy AUC \SmallAucTwin{} against \SmallAucFormula{} for its formula (\SmallBk{} petitions). Banks and insurers need a different balance-sheet model. All results concern one simulator; other designs may do better.
 
-\paragraph{Evaluating stress and distress models.} Two controls changed our conclusions and should be routine: a persistence benchmark such as the trailing free-cash-flow margin, and an outcome measured against each company's own run-rate. Without them, our initial results suggested that the twin anticipated who would bleed in 2020; with them, the ranking evidence largely disappears.
-
-\paragraph{Hindsight and data.} Several design choices were made after 2020: the demand-freeze scenario resembles the 2020 shock, the health-score weights and shrinkage priors were set during development, and the rating table is the January 2026 version of \citet{damodaran2026}, applied to earlier cutoffs. Macroeconomic inputs use final rather than real-time vintages. These choices favour the twin, which strengthens the negative findings and qualifies the positive ones. The main universe consists of today's index members, which creates survivorship bias; the bankruptcy sample addresses it only for 2020 and is not exhaustive. Some XBRL items are tagged idiosyncratically, missing quarters in outcome windows are treated as zero cash flow or no dividend (in the abnormal-burn measure, as the run-rate), and some parameters (for example undrawn credit lines when untagged) are assumptions.
-
-\paragraph{Outcomes and scope.} Cash burn is not distress, and defaults, downgrades or covenant breaches would be better outcomes but are not available from filings. The structural test uses realized revenue, so it cannot separate the model's mechanics from errors in the reported revenue path itself. The product version of the health score also scores coverage and leverage against sector norms estimated from current data; it is excluded from the evaluation, and with it the 2020 raw-burn correlation is \CovSectorAdj.
+\paragraph{Limitations} The transmission and density tests use realized revenue, so they cannot separate errors in the model's mechanics from noise in reported cash flow, and they condition on eight quarters of survival; the universe is survivorship-free, but these samples are not. Bankruptcy and credit events are observed only through 8-K filings; firms that stop filing before petitioning, distressed exchanges and going-concern opinions are not counted. Industry codes are current, not point-in-time, and realized outcomes, including the outcomes that train the logits, come from the latest data and include later restatements. \AudGapsNew{} gaps remain in the quarterly panels. Outcomes are scaled by trailing revenue, which inflates errors when revenue is close to zero. The model does not represent net operating losses or the interest-deduction limit, pensions, leases or captive finance operations, which matter for firms such as car makers. It uses no market inputs (returns, volatility, factor loadings), which structural credit models use, and its scenarios are named presets with sources rather than supervisory scenarios. Two inputs carry look-ahead that a code review found after the run. The recession regime is driven by the NBER dating as published today, cut at each cutoff, while NBER announces turning points 6--21 months late, so around turning points such as 2020 the simulated paths could use information that was not yet public. The winsorization limits behind the Holm-adjusted secondary $p$-values (Table~\ref{tab:holm}) are computed on all years, including the test year; the confirmatory family uses training-year limits. Both are corrected in the next version of the software. Its structure and priors were designed in 2026 with knowledge of the 2014--2024 data, which no backtest can undo; the weekly rebuild of the public model now accumulates prospective forecasts.
 
 \section{Conclusion}\label{sec:conclusion}
-
-A transparent stock-and-flow model of the firm, calibrated automatically from public filings and evaluated without look-ahead, does not tell us in advance who a crisis will hit: once persistence is controlled for, neither it nor the classic distress scores ranked the 2020 shock. What it does is identify where a proportional rule misjudges the cash response to a given shock, consistently across a decade of out-of-sample tests, and forecast revenue better than standard time-series benchmarks. That is the job a stress test is for. Because the twin runs in a web browser and every number in this paper is generated from open code, the tests can be repeated and extended --- with market-based inputs, industry-specific scenarios and outcomes such as defaults --- by anyone.
+We built a transparent, automatically calibrated simulation model of the firm, corrected its implementation under rules written before any corrected result existed, and asked what it forecasts that persistence does not. The corrected model has a smaller typical error than the earlier one but is still less accurate than a 16-quarter cash-flow margin, and a few of its forecasts explode. What it adds to that margin is a small improvement in winsorized mean absolute error, partly the generic benefit of combining forecasts. Its predictive distributions and shortfall probabilities are worse than simple statistical rivals. The design, with several specifications on a frozen snapshot, a ladder of simple rivals, encompassing under two losses, a controlled family of comparisons, and density and event scores against statistical rivals, can be applied to other simulation models of the firm. The data, code and tests are public.
 
 \section*{Data and code availability}
-All code, the point-in-time data pipeline, the research experiments and the scripts that generate every table, figure and number in this paper are available at \url{https://github.com/SpiliosDimakopoulos/fintwin} under the MIT licence, and archived on Zenodo (\href{https://doi.org/10.5281/zenodo.23434606}{doi:10.5281/zenodo.23434606}). The experiments run on free GitHub-hosted runners (\texttt{.github/workflows/research.yml}). An interactive version of the twin, which recomputes 5{,}000 Monte Carlo paths in the browser, is at \url{https://spiliosdimakopoulos.github.io/fintwin/}. All inputs are public: SEC EDGAR XBRL filings and FRED.
+All code, the point-in-time pipeline, the EDGAR universe and bankruptcy census, the frozen snapshot (digest \texttt{\SnapDigest}), the research experiments and the scripts that generate every table, figure and number in this paper are at \url{https://github.com/SpiliosDimakopoulos/fintwin} under the MIT license and archived on Zenodo:\\ \href{https://doi.org/10.5281/zenodo.23434606}{doi:10.5281/zenodo.23434606}.\\ The pre-specification is \texttt{docs/REVISION\_PLAN\_3.md}; its history is in the repository. An interactive version of the model is at \url{https://spiliosdimakopoulos.github.io/fintwin/}. All inputs are public: SEC EDGAR, FRED and the Philadelphia Fed Real-Time Data Set.
 
-\section*{Use of AI tools}
-Software development, data analysis and drafting were assisted by an AI coding assistant (Claude, Anthropic), and an AI-generated referee report was used to identify weaknesses in an earlier version. The author designed the study, reviewed all code, results and text, and takes full responsibility for the content.
+\section*{Declaration of competing interest}
+The author declares no competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
-\bibliographystyle{plainnat}
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Spilios Dimakopoulos:} Conceptualization, Methodology, Software, Data curation, Formal analysis, Investigation, Visualization, Writing -- original draft, Writing -- review \& editing.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+During the preparation of this work the author used Claude (Anthropic) in order to assist with software development, data analysis and drafting of the text. After using this tool, the author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
+
+\section*{Acknowledgements}
+I thank the researchers who commented on earlier versions of this work; the density and shortfall tests, the multiple-comparison procedures, the data checks and the non-accounting rivals respond to their comments.
+
+\bibliographystyle{elsarticle-harv}
 \bibliography{references}
 
 \appendix
-\section{Additional tables and figures}
-
-\begin{table}[h]
-\centering\small
-\caption{COVID cross-section: Spearman correlation of the twin's health score under each scenario with realized 2020--21 burn severity}
-\label{tab:scenarios}
-\input{tables/scenarios.tex}
-\end{table}
-
-\begin{table}[h]
-\centering\small
-\caption{Robustness of the 2020 raw-burn ranking}
-\label{tab:robust}
-\input{tables/robustness.tex}
-\end{table}
-
-\begin{table}[h]
-\centering\scriptsize
-\caption{Calibrated parameters}
-\label{tab:params}
-\begin{tabular}{lp{0.5\linewidth}l}
-\toprule
-Parameter & Estimate & Window \\
-\midrule
-Seasonal factors $S_q$ & median ratio to centred 4-quarter moving average & last 32 quarters \\
-Trend growth $\mu$ & median log growth, shrunk 50\% toward 1.2\%/quarter & last 12 quarters \\
-AR coefficient $\phi$, volatility $\sigma_g$ & OLS; median absolute deviation of residuals & last 32 quarters \\
-Tail index & Student-$t$ maximum likelihood on standardized residuals & growth residuals \\
-Cyclicality $\beta$ & regression of revenue on nominal GDP growth, shrunk 50\% toward 1.5 & last 40 quarters \\
-Recession entry and exit & NBER recessions since 1947 & FRED \\
-Fixed costs $F$, variable ratio $v$ & penalized regression of cash costs on revenue & last 16 quarters \\
-Margin shock $m_t$ & AR(1) of cost-regression residuals; correlation with demand & last 16 quarters \\
-DSO, DIO, DPO, deposit days & averages of balance to revenue or costs & last 4 quarters \\
-Depreciation, capex, SBC ratios & medians & last 8 quarters \\
-Coupon & interest expense over debt & last 4 quarters \\
-Rollover share & two-year debt trend relative to maturities & last 8 quarters \\
-Discretionary financing volatility & robust s.d.\ of quarterly debt changes & last 20 quarters \\
-Maturity ladder & XBRL maturity schedule, else six-year average life & latest 10-K \\
-Credit facility & XBRL facility size, else 8\% of revenue (assumption) & latest filing \\
-Minimum cash & half the 10th-percentile cash balance & last 12 quarters \\
-Short-rate dynamics & Vasicek fit to the 3-month Treasury bill & since 2000 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[h]
-\centering\scriptsize
-\caption{Companies that filed for Chapter~11 in 2020, ordered by the twin's stress health score on 20 February 2020}
-\label{tab:bkfirms}
-\input{tables/bankrupt_firms.tex}
-\end{table}
-
-\begin{figure}[h]
-\centering\includegraphics[width=0.9\linewidth]{figures/sobol.pdf}
-\caption{Sobol indices of the health score for a representative company over the joint scenario space (solid: first-order; light: total). Large gaps indicate interactions: a debt-market freeze matters mainly together with a revenue shock.}
-\label{fig:sobol}
-\end{figure}
-
-\section{Implementation}
-The Python reference engine (NumPy) performs calibration, experiments and exports. A line-for-line TypeScript port runs in a Web Worker, so the public dashboard needs no server. Golden runs exported from Python with identical pre-drawn shocks must agree to $10^{-6}$ on eleven output series, the balance-sheet identity is checked by property-based tests, and the data pipeline is tested end to end on synthetic XBRL. The data are rebuilt weekly on free GitHub-hosted runners.
+\input{sections/appendix.tex}
 
 \end{document}

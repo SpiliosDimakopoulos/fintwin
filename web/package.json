@@ -1,32 +1,32 @@
 {
   "name": "fintwin-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/static_pages.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },
   "dependencies": {
-    "@mlc-ai/web-llm": "0.2.85",
-    "d3-array": "3.2.4",
-    "d3-scale": "4.0.2",
-    "d3-shape": "3.2.0",
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "@mlc-ai/web-llm": "0.2.89",
+    "d3-array": "3.2.5",
+    "d3-scale": "4.0.3",
+    "d3-shape": "3.2.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/d3-array": "3.2.1",
-    "@types/d3-scale": "4.0.8",
-    "@types/d3-shape": "3.1.6",
-    "@types/node": "22.10.2",
-    "@types/react": "18.3.12",
-    "@types/react-dom": "18.3.1",
-    "@vitejs/plugin-react": "4.3.4",
-    "typescript": "5.6.3",
-    "vite": "5.4.11",
-    "vitest": "2.1.8"
+    "@types/d3-array": "3.2.2",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-shape": "3.2.0",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }

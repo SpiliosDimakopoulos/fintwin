@@ -1,5 +1,5 @@
 {
-  "title": "FinTwin: a point-in-time system-dynamics digital twin for corporate liquidity stress testing",
+  "title": "FinTwin: does filing-based cash-flow simulation beat persistence? A pre-specified benchmark on a survivorship-free panel of SEC filers",
   "upload_type": "software",
   "access_right": "open",
   "license": "MIT",
@@ -9,19 +9,22 @@
       "affiliation": "Independent researcher"
     }
   ],
-  "description": "<p>FinTwin turns a company's SEC XBRL filings into a calibrated stock-and-flow (system-dynamics) model of its finances and stress-tests it with Monte Carlo simulation. Every parameter is estimated from point-in-time filings, so backtests are free of look-ahead and restatement bias.</p><p>This archive contains the Python reference engine, the point-in-time XBRL pipeline, the research experiments and statistics, the scripts that generate every table, figure and number in the accompanying paper, the TypeScript browser engine and dashboard, and data snapshots.</p><p>Main results (paper in docs/paper): frozen before COVID-19, the twin ranks 2020-21 cash burn of 333 S&amp;P 500 non-financial companies better than the Altman, Ohlson and Zmijewski scores, but a trailing free-cash-flow margin ranks it better still, and neither the twin nor the classic distress scores rank the shock-induced part of the burn. Fed the revenue that actually followed, the twin identifies where a margin pass-through rule misjudges cash flow (incremental correlation 0.30 across 2,661 firm-years, positive in every year 2014-2023), and its revenue forecasts beat a seasonal random walk and exponential smoothing.</p><p>Interactive version: https://spiliosdimakopoulos.github.io/fintwin/</p>",
+  "description": "<p>FinTwin turns a company's SEC XBRL filings into a calibrated stock-and-flow (system-dynamics) model of its finances and stress-tests it with Monte Carlo simulation. Every parameter is estimated from point-in-time filings.</p><p>This archive contains the Python reference engine, the point-in-time XBRL pipeline, a survivorship-free universe of 5,309 non-financial US-GAAP filers with a census of bankruptcy petitions (8-K Item 1.03), the revision-3 research experiments and statistics (three specifications on a frozen data snapshot, under decision rules committed before the runs), the scripts that generate every table, figure and number in the accompanying paper, and the TypeScript browser engine and dashboard.</p><p>Paper abstract (docs/paper/fintwin.pdf): Simulation models of the firm promise conditional forecasts: how a revenue path turns into cash, and how likely a liquidity shortfall is under a stated shock. We test whether one such model, FinTwin, calibrated for each firm from point-in-time SEC XBRL filings, forecasts better than persistence. On a survivorship-free universe of 5,309 non-financial US-GAAP filers (2014-2024) and a frozen data snapshot, we compare an earlier specification with a corrected one under decision rules committed to a public repository before the runs. Given the realized revenue path, the corrections lower the median error of eight-quarter operating cash flow from 11.1 to 8.1 percentage points of trailing revenue, in every year, but leave a few explosive firm-years, and the corrected model is still less accurate than a 16-quarter cash-flow margin (6.7 points). Its response to revenue is 0.67 of the realized one, outside the pre-specified range of 0.8-1.25. Its departures from the margin are significant in squared-loss encompassing regressions; adding a fifth of them to the margin lowers the winsorized mean absolute error by 3.3%, a gain that disappears on raw absolute loss and that a model confidence set does not separate from simpler combinations. Its predictive distributions are far too narrow (a 90% interval covers 30% of outcomes), and its probability of a liquidity shortfall has a Brier skill of -0.20 against a logit on three opening ratios. Its health score ranks bankruptcies as well as, but no better than, its own formula without simulation. For this simulator, simulation mostly encodes persistence and does not deliver calibrated uncertainty.</p><p>Interactive version: https://spiliosdimakopoulos.github.io/fintwin/</p>",
   "keywords": [
     "stress testing",
     "corporate liquidity",
     "financial distress prediction",
     "system dynamics",
-    "digital twin",
     "XBRL",
     "SEC EDGAR",
     "Monte Carlo simulation",
-    "COVID-19",
     "probabilistic forecasting",
-    "conformal prediction"
+    "conformal prediction",
+    "bankruptcy prediction",
+    "forecast encompassing",
+    "cash-flow prediction",
+    "pre-specification",
+    "density forecasts"
   ],
   "related_identifiers": [
     {
@@ -34,5 +37,6 @@
       "relation": "isDocumentedBy",
       "scheme": "url"
     }
-  ]
+  ],
+  "version": "3.0.0"
 }
