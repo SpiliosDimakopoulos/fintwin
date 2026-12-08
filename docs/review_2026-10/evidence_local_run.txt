@@ -1,0 +1,17 @@
+# Local run of S2-S7 at ea8b778 on 2026-12-08T06:01:14Z (worktree on C:, branch idea/20261208-063432-comp-project)
+
+$ cd engine && uv run --with pyarrow==26.0.1 pytest -q tests/test_golden_keys.py tests/test_verify_archive.py tests/test_archive_gap.py tests/test_archive_predictions.py tests/test_watchdog.py tests/test_master_report.py tests/test_data_reporting.py tests/test_B1_parity.py
+.................................................                        [100%]
+49 passed in 3.67s
+
+$ cd engine && uv run ruff check fintwin tests scripts && uv run ruff format --check fintwin tests && uv run mypy fintwin
+All checks passed!
+105 files already formatted
+Success: no issues found in 50 source files
+
+$ cd web && npx vitest run src/engine/model.test.ts
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+
+$ cd engine && uv run python scripts/verify_archive.py --releases   (the real published archive)
+chain ok 2 weeks; gaps: ['2026-45']; late: []
