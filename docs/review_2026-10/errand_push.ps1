@@ -23,7 +23,7 @@ if (@($mine | Where-Object { $rev5 -contains $_ }).Count -gt 0) { Fail "the bran
 Write-Output "fix commits: $($mine.Count)"
 git -C $repo push -q origin "${br}:refs/heads/fix/weekly-build"
 if ($LASTEXITCODE -ne 0) { Fail "push refused" }
-$body = "Weekly data build fails since 2026-11-16: the golden export wrote 12 of the 29 keys the web parity test requires. Fix + contract test, B4 archive verifier and derived gap marker (weeks 2026-47..50 marked, not re-run), watchdog (issue per failure, one re-run, timeout warning, Tuesday freshness and catch-up), daily master report."
+$body = "Weekly data build fails since 2026-11-16: the golden export wrote 12 of the 29 keys the web parity test requires. Fix + contract test, B4 archive verifier and derived gap marker (weeks 2026-47..50 marked, not re-run), watchdog (issue per failure, one re-run, timeout warning, Tuesday freshness and catch-up), daily master report. Web parity and the site build now run in their own job (deploy waits for it); the archive gates only on the aggregate job, so a web break no longer stops the B4 archive."
 $url = gh pr create -R $gh --base main --head fix/weekly-build --title "Weekly build fix: all golden keys, B4 gap marker, watchdog" --body $body
 Write-Output "PR: $url"
 Start-Sleep -Seconds 20
