@@ -3,7 +3,7 @@
 uv run python scripts/gen_parity_goldens.py            # from engine/
 
 1. Adds every output key to the existing ticker goldens (web/src/engine/__golden__/{TICKER}_{preset}.json, written by
-   fintwin.export.golden_cases with 12 of 29 keys), re-simulating the stored params/eps/levers/knobs. Params, eps and
+   fintwin.export.golden_cases), re-simulating the stored params/eps/levers/knobs. Params, eps and
    knobs are not touched.
 2. Writes synthetic-firm goldens (synth_*.json) covering sector_tol != 1, a recession start state and the revision-3
    switches on and off (F3, F6, F11, M1 with a revolver maturity, M5 reit/utility, F7/F8 shock keys), with ALL outputs and,
@@ -22,6 +22,7 @@ ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE / "tests"))
 from conftest import make_params  # noqa: E402
 
+from fintwin.export import golden_expected  # noqa: E402
 from fintwin.model import sd_model  # noqa: E402
 from fintwin.scenarios.presets import DEFAULT_LEVERS, PRESETS, build_scenario  # noqa: E402
 from fintwin.stochastic import spec  # noqa: E402
@@ -50,8 +51,7 @@ def _write(path: Path, obj) -> None:
     path.write_text(json.dumps(_js(obj), allow_nan=False, separators=(",", ":")), encoding="utf-8")
 
 
-def expected_all(out: dict) -> dict:
-    return {k: v for k, v in out.items() if k != "identity_gap"}
+expected_all = golden_expected  # one definition of "every output key" for both golden writers
 
 
 def run(p, knobs, levers, eps):

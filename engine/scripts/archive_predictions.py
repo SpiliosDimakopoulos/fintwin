@@ -16,6 +16,8 @@ Properties that matter:
 - Hash chain: each manifest carries `prev_sha256` (SHA256 of the previous week's manifest file) and `prev_week`.
   A deleted or back-filled week breaks the chain (`verify_chain`). The first week has prev = null, stated as such,
   and needs the explicit --first flag so a failed lookup cannot silently restart the chain.
+- Missed weeks: every run derives `gap_weeks` (weeks between prev_week and this week, never re-run) and `late`
+  (built in a later ISO week than its data), so a catch-up archive is visibly marked without any flag (gap_marker).
 - No look-ahead: only the build's own outputs are read; nothing is fetched.
 
 Scores archived (base preset, 12-quarter simulation):
@@ -94,6 +96,44 @@ def iso_week(date_iso: str) -> tuple[int, int]:
 def week_label(date_iso: str) -> str:
     y, w = iso_week(date_iso)
     return f"{y}-{w:02d}"
+
+
+def weeks_between(a: str, b: str) -> list[str]:
+    """ISO week labels (YYYY-WW) strictly between weeks a and b."""
+    y, w = map(int, a.split("-"))
+    d = dt.date.fromisocalendar(y, w, 1) + dt.timedelta(weeks=1)
+    out = []
+    while (lab := week_label(d.isoformat())) < b:
+        out.append(lab)
+        d += dt.timedelta(weeks=1)
+    return out
+
+
+GAP_REASON = "no archive: data build failed/skipped"
+GAP_NOTE = (
+    "missed weeks are not re-run: their data as of a past date cannot be rebuilt without look-ahead "
+    "(docs/growth/B4_PROSPECTIVE.md, 'a missed week stays missing')"
+)
+
+
+def gap_marker(prev_week: str | None, week: str, built_at: str, reason: str | None = None) -> dict:
+    """Honest marker, DERIVED on every run (no flag needed): the weeks missed since the previous archive, and
+    `late` when the archive was built in a later ISO week than its data. Empty when the week is on time."""
+    out: dict = {}
+    missed = weeks_between(prev_week, week) if prev_week else []
+    if missed:
+        out.update(gap_weeks=missed, gap_reason=reason or GAP_REASON, gap_note=GAP_NOTE)
+    try:
+        built_week = week_label(built_at[:10])
+    except ValueError:
+        return out  # undated build stamp: lateness is judged from the release published_at
+    if built_week > week:
+        out.update(
+            late=True,
+            late_note=f"archived in week {built_week}, after its data week {week}; the release published_at proves "
+            "only the later date",
+        )
+    return out
 
 
 def round_label(date_iso: str) -> str:
@@ -372,6 +412,7 @@ def archive(
     prev_manifest: Path | None = None,
     first: bool = False,
     universe_csv: Path | None = None,
+    gap_reason: str | None = None,
 ) -> tuple[Path, Path]:
     if (prev_manifest is None) == (not first):
         raise SystemExit("give exactly one of --prev-manifest FILE or --first (first week of the chain, prev = null)")
@@ -460,6 +501,7 @@ def archive(
         "prev_note": None
         if prev_sha
         else "first week of the chain: there is no previous manifest (prev_sha256 = null)",
+        **gap_marker(prev_week, week, built_at, gap_reason),
     }
     mf_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return pq_path, mf_path
@@ -474,6 +516,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--prev-manifest", type=Path, help="previous week's manifest (from the previous release)")
     ap.add_argument("--universe-csv", type=Path, help="default: engine/fintwin/data/universe_edgar.csv")
     ap.add_argument("--first", action="store_true", help="this is the first week of the chain (prev = null)")
+    ap.add_argument(
+        "--gap-reason", help=f"why the weeks since the previous archive are missing (default: {GAP_REASON!r})"
+    )
     a = ap.parse_args(argv)
     pq_path, mf_path = archive(
         a.data,
@@ -483,6 +528,7 @@ def main(argv: list[str] | None = None) -> int:
         prev_manifest=a.prev_manifest,
         first=a.first,
         universe_csv=a.universe_csv,
+        gap_reason=a.gap_reason,
     )
     print(pq_path, mf_path)
     print(json.loads(mf_path.read_text())["sha256"])

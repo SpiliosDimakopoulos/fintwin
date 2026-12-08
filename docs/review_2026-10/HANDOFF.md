@@ -1,4 +1,14 @@
-# Handoff (15-11-2026 evening, latest)
+# Update 08-12-2026: weekly build fix (branch idea/20261208-063432-comp-project, not yet on main)
+
+- Root cause of the failing `data` runs since 16-11: export.golden_cases wrote 12 of the 29 keys the web parity test
+  demands since #61. Fixed + contract test (engine/tests/test_golden_keys.py). The 02-11/09-11 cancellations were the
+  `norms` job hanging to its 90-min limit (normally ~9 min); the watchdog now warns above 63 min.
+- New: scripts/verify_archive.py, derived gap marker in archive_predictions.py (2026-47..50 marked, never re-run),
+  .github/workflows/watchdog.yml (issue per failure, one re-run, Tuesday freshness/catch-up, ledger issue),
+  scripts/master_report.py (daily task FinTwin-master-report on the PC, from the C: ops checkout fintwin-ops).
+- Owner: ONE press, ERRAND_push.md (Zenodo hook off + push/PR/merge + first data run), deadline 2027-01-12.
+
+# Handoff (15-11-2026 evening)
 
 - RELEASED: tag v3.0.0 (GitHub release, Latest) and paper-r3 (pre-release, PDF built by paper.yml with the drift check
   passing). Zenodo v3.0.0 DOI 10.5281/zenodo.24249768 (concept 10.5281/zenodo.23434606).

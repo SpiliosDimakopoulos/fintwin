@@ -62,6 +62,13 @@ If there is none the round is **VOID**: no fallback to a later week, because tha
 omission. Its companies are the frozen universe. `--round` requires `--exits` (otherwise acquired firms count as
 survivors). Every other week is scored only with `--week` and labelled DIAGNOSTIC.
 
+**Missed weeks are marked, not re-run.** Each manifest derives `gap_weeks` (the ISO weeks between `prev_week` and its
+own week) with `gap_reason`, and `late: true` when it was built in a later ISO week than its data; no flag is needed.
+Weeks 2026-47 to 2026-50 were missed (the `data` build failed from 2026-11-16 to 2026-12-07 on a golden-export bug);
+they are not rebuilt, because data as of a past date cannot be reconstructed without look-ahead. A catch-up archive's
+`asof` is its real date, and a late stamp proves only the later date. `engine/scripts/verify_archive.py --releases`
+prints `chain ok N weeks; gaps; late` and fails on a broken link or a `gap_weeks` that does not match the chain.
+
 ## Scoring (`engine/scripts/score_predictions.py`, skeleton)
 Verifies the SHA256 and the chain, then follows ADR-003 section 3: per-row status event / survived /
 exited_non_distress / exited_unknown; primary set = event + survived; firms acquired, merged or deregistered in the

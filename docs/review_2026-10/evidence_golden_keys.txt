@@ -1,0 +1,8 @@
+# test_golden_keys.py at the pre-fix export (engine/fintwin/export.py from commit d844cce, origin/main), expected: FAIL
+>           assert not missing, f"{g['params']['ticker']} golden lacks {sorted(missing)}"
+E           AssertionError: AAPL golden lacks ['buybacks', 'capex', 'cfo', 'dividends', 'ebit', 'ebitda', 'fcf', 'fixed_cost_mult', 'h_cov', 'h_lev', 'h_liq', 'h_solv', 'issued', 'liquidity', 'nd_ebitda', 'net_income', 'rating']
+2 failed, 1 passed in 0.92s
+
+# test_golden_keys.py at the fix (commit d094c55), expected: PASS
+...                                                                      [100%]
+3 passed in 1.16s
