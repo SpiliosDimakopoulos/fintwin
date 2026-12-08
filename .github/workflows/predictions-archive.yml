@@ -31,9 +31,29 @@ concurrency: { group: predictions-archive, cancel-in-progress: false }
 permissions: {}
 
 jobs:
+  gate:
+    # Decides from the data run's `aggregate` job (the archive's only input), not from the whole run: a web-only break
+    # (job `parity`) still archives the week. Aggregate not success -> this job is red (never a silent skip); the
+    # week's release already there (a re-run) -> ok=false, a legitimate no-op. Logic and its test: .github/scripts/.
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read }
+    outputs: { ok: "${{ steps.g.outputs.ok }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (same pin as data.yml)
+        with: { ref: main }
+      - id: g
+        name: gate   # the watchdog reads a failure of this step as upstream (data aggregate failed), not a 2nd alert
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          EVENT: "${{ github.event_name }}"
+          TRIGGER_RUN_ID: "${{ github.event.workflow_run.id }}"
+        run: bash .github/scripts/archive_gate.sh
+
   build:
-    # only after a successful weekly build (the data workflow already gates on MIN_COMPANIES)
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    needs: gate
+    if: ${{ needs.gate.outputs.ok == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions: { contents: read, actions: read }   # actions: read to download the data run's artifact

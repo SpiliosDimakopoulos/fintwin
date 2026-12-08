@@ -81,9 +81,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write }
     timeout-minutes: 90
+    outputs: { sha: "${{ steps.src.outputs.sha }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { ref: main }
+      - id: src
+        # the code revision the goldens come from; parity tests and builds exactly this one, not a later main
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with: { version: "0.12.5" }
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -102,18 +106,11 @@ jobs:
           n=$(find web/public/data/companies -name '*.json' | wc -l)
           echo "$n company files"
           test "$n" -ge "$MIN_COMPANIES"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
-      - name: Parity check against the fresh goldens
-        working-directory: web
-        run: npm ci && npm test
-      - name: Build site
-        working-directory: web
-        run: npm run build
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        with: { path: web/dist }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: site-data, path: web/public/data/, retention-days: 90 }
+      # the fresh goldens for the web parity job; aggregate runs no npm, so a web break cannot stop the archive
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: goldens, path: web/src/engine/__golden__/, retention-days: 7, if-no-files-found: error }
       - name: Record the refresh on main (small summary files only)
         run: |
           # the bot identity, not a personal address; failures here must fail the job
@@ -132,8 +129,30 @@ jobs:
           done
           exit 1
 
-  deploy:
+  parity:
+    # Web parity (in-browser engine vs the fresh Python goldens) and the site build, on this run's fresh data.
+    # Its own job: a web break fails only this job and blocks the deploy; aggregate, the archive's only input, stays green.
     needs: aggregate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { ref: "${{ needs.aggregate.outputs.sha }}" }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: site-data, path: web/public/data }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: goldens, path: web/src/engine/__golden__ }
+      - name: Parity check against the fresh goldens, then build the site
+        working-directory: web
+        run: npm ci && npm test && npm run build
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with: { path: web/dist }
+
+  deploy:
+    # never deploy a site whose build broke or whose engine disagrees with the Python goldens
+    needs: [aggregate, parity]
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     # one deploy at a time, shared with pages.yml

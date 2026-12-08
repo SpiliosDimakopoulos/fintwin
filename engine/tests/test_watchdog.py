@@ -91,6 +91,9 @@ def test_green_after_failure_heals_and_all_green_is_silent():
 def test_skipped_archive_is_not_a_separate_alert_and_archive_is_not_retried():
     skipped = wd.make_row("predictions-archive", run(conclusion="skipped", name="predictions-archive"), [])
     assert not wd.decide([], skipped)["alert"]
+    # the archive's gate goes red when the data run's aggregate failed: upstream too, not a 2nd alert or an escalation
+    gate = wd.make_row("predictions-archive", run(name="predictions-archive"), jobs(job="gate", fail_step="gate"))
+    assert not wd.decide([gate], gate)["alert"] and not wd.failed(gate)
     failed = wd.make_row("predictions-archive", run(name="predictions-archive"), jobs(job="build", fail_step="Archive"))
     d = wd.decide([], failed)
     assert d["alert"] and not d["retry"]

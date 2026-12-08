@@ -77,23 +77,25 @@ def make_row(workflow: str, run: dict, jobs: list[dict]) -> dict:
     }
 
 
+def upstream_only(row: dict) -> bool:
+    """Skipped, or the archive's gate refused because the data run's aggregate failed: the data row carries the alert."""
+    return row["conclusion"] == "skipped" or row["signature"].startswith("predictions-archive/gate/")
+
+
+def failed(row: dict) -> bool:
+    return row["conclusion"] != "success" and not upstream_only(row)
+
+
 def decide(rows: list[dict], row: dict) -> dict:
     """The one fixed rule. Returns {alert, retry, escalate, heal, reason}."""
     ok = row["conclusion"] == "success"
     same_week = [r for r in rows if r["workflow"] == row["workflow"] and r["week"] == row["week"]]
-    failed_before = any(r["conclusion"] not in ("success", "skipped") for r in same_week)
+    failed_before = any(failed(r) for r in same_week)
     if ok:
         return {"alert": False, "retry": False, "escalate": False, "heal": failed_before, "reason": "green"}
-    if row["conclusion"] == "skipped":
+    if upstream_only(row):
         return {"alert": False, "retry": False, "escalate": False, "heal": False, "reason": "skipped (upstream failed)"}
-    prev_fail = next(
-        (
-            r
-            for r in reversed(rows)
-            if r["workflow"] == row["workflow"] and r["conclusion"] not in ("success", "skipped")
-        ),
-        None,
-    )
+    prev_fail = next((r for r in reversed(rows) if r["workflow"] == row["workflow"] and failed(r)), None)
     repeat = bool(prev_fail and row["signature"] and prev_fail["signature"] == row["signature"])
     retried = any(r.get("retried") for r in same_week)
     if repeat:
