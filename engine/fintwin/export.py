@@ -156,8 +156,19 @@ def company_block(ticker: str, macro: pd.DataFrame, n_paths: int = 5000, with_so
     }
 
 
+# revision-3 switches the TypeScript engine reads only from the levers: written explicitly so both engines run one spec
+GOLDEN_SWITCHES = ("F3", "F6", "F11", "M1", "M5")
+
+
+def golden_expected(out: dict) -> dict:
+    """Every simulated output except the internal balance-sheet check: the web parity test compares all of them."""
+    return {k: v for k, v in out.items() if k != "identity_gap"}
+
+
 def golden_cases(macro: pd.DataFrame) -> None:
-    """Small reference runs that the TypeScript engine must reproduce."""
+    """Small reference runs that the TypeScript engine must reproduce (every output key, see golden_expected)."""
+    from .stochastic import spec
+
     cases = [
         ("CCL", "pandemic", {}),
         ("AAPL", "rates_200", {}),
@@ -166,37 +177,16 @@ def golden_cases(macro: pd.DataFrame) -> None:
         ("INTC", "base", {}),
         ("TSLA", "recession", {"recessions": False}),
     ]
+    switches = {f: spec.active(f) for f in GOLDEN_SWITCHES}
     for ticker, preset, lev in cases:
         p = calibrate(load_company(ticker), macro, HORIZON)
         eps = draw_shocks(p, 64, HORIZON, seed=3)
         knobs = PRESETS[preset]["knobs"]
-        levers = {**DEFAULT_LEVERS, **lev}
+        levers = {**DEFAULT_LEVERS, **switches, **lev}
         out = simulate(p, build_scenario(knobs, HORIZON), eps, levers)
         _write(
             GOLDEN / f"{ticker}_{preset}.json",
-            {
-                "params": p,
-                "knobs": knobs,
-                "levers": levers,
-                "eps": eps,
-                "expected": {
-                    k: out[k]
-                    for k in (
-                        "revenue",
-                        "cash",
-                        "debt",
-                        "revolver",
-                        "interest",
-                        "icr",
-                        "health",
-                        "zscore",
-                        "breach",
-                        "equity",
-                        "debt_issued",
-                        "recession",
-                    )
-                },
-            },
+            {"params": p, "knobs": knobs, "levers": levers, "eps": eps, "expected": golden_expected(out)},
             sig=17,
         )
 
