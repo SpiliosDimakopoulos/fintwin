@@ -96,6 +96,17 @@ def week_label(date_iso: str) -> str:
     return f"{y}-{w:02d}"
 
 
+def weeks_between(a: str, b: str) -> list[str]:
+    """ISO week labels (YYYY-WW) strictly between weeks a and b."""
+    y, w = map(int, a.split("-"))
+    d = dt.date.fromisocalendar(y, w, 1) + dt.timedelta(weeks=1)
+    out = []
+    while (lab := week_label(d.isoformat())) < b:
+        out.append(lab)
+        d += dt.timedelta(weeks=1)
+    return out
+
+
 def round_label(date_iso: str) -> str:
     """Quarterly round of a data date, e.g. 2026Q4."""
     d = dt.date.fromisoformat(date_iso)
