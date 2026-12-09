@@ -51,6 +51,21 @@ def week_status(rows: list[dict]) -> dict[str, str]:
     return dict(sorted(out.items()))
 
 
+def incidents(rows: list[dict], today: str, days: int = 90) -> dict[str, dict]:
+    """Per watchdog incident class over the last `days`: failures seen and how often its automatic re-run fixed it
+    (the same grading the watchdog uses to demote or trust a class)."""
+    since = wd.iso_week((dt.date.fromisoformat(today) - dt.timedelta(days=days)).isoformat())
+    recent = [r for r in rows if r["week"] >= since]
+    out: dict[str, dict] = {}
+    for r in recent:
+        if r["conclusion"] not in ("success", "skipped") and not wd.upstream_only(r, recent):
+            name = r.get("incident") or wd.classify(r)[0]
+            out.setdefault(name, {"count": 0})["count"] += 1
+    for name, v in out.items():
+        v["reruns"], v["fixed"] = wd.outcome(recent, name)
+    return dict(sorted(out.items()))
+
+
 def report(state: dict, today: str) -> dict:
     """state: ledger_rows, open_issues [{title}], releases [{tagName, publishedAt}], chain_ok, chain_line, hooks_active."""
     rows = state.get("ledger_rows", [])
@@ -62,6 +77,12 @@ def report(state: dict, today: str) -> dict:
         mark = {"green": "πράσινο", "failed": "απέτυχε"}[s]
         arch = "αρχείο ✓" + (" (αργοπορημένο)" if w in late else "") if w in archived else "χωρίς αρχείο"
         lines.append(f"FinTwin εβδομάδα {w}: data {mark}, {arch}, κόστος 0 €")
+    inc = incidents(rows, today)
+    if inc or state.get("silence_open"):
+        parts = [f"{k} {v['count']} (επανάληψη διόρθωσε {v['fixed']}/{v['reruns']})" for k, v in inc.items()]
+        lines.append(
+            f"FinTwin βλάβες 90 ημερών: {'; '.join(parts) or 'καμία'}; σιωπή: {state.get('silence_open', 0)} ανοιχτά"
+        )
     last8 = list(weeks.values())[-8:]
     green8 = sum(s == "green" for s in last8)
     escalated = [
@@ -81,7 +102,14 @@ def report(state: dict, today: str) -> dict:
         f"FinTwin: {green8}/8 πράσινες εβδομάδες, {state.get('chain_line', '')}, "
         f"{len(state.get('open_issues', []))} ανοιχτά θέματα βλάβης, Zenodo hooks ενεργά: {values['A5']}"
     )
-    return {"lines": lines, "status": status, "values": values, "errand": bool(escalated), "open": escalated}
+    return {
+        "lines": lines,
+        "status": status,
+        "values": values,
+        "errand": bool(escalated),
+        "open": escalated,
+        "incidents": inc,
+    }
 
 
 def outcome_commands(run: str, values: dict) -> list[list[str]]:
@@ -138,6 +166,7 @@ def live_state() -> dict:
         "chain_line": va.summary(chk).splitlines()[0],
         "late_weeks": chk["late"],
         "hooks_active": hooks,
+        "silence_open": len(gh_json("issue", "list", "-R", REPO, "-l", "silence", "-s", "open", "--json", "number")),
     }
 
 
