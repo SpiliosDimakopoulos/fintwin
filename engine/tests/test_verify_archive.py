@@ -152,6 +152,16 @@ def test_expect_tip_cli(w46_w51, capsys):
     assert va.main([str(w46_w51), "--expect-tip", "2026-52:" + h]) == 1
 
 
+def test_partial_segment_new_manifest_and_its_predecessor(w46_w51):
+    seg = [w46_w51 / "manifest_2026-46.json", w46_w51 / "manifest_2026-51.json"]
+    assert va.check(seg)["problems"]  # as a whole chain, W46's link to W44 is missing
+    assert va.check(seg, partial=True)["problems"] == []
+    m = json.loads(seg[1].read_text())
+    m["gap_weeks"] = ["2026-47"]  # a wrong marker is still caught in a segment
+    _write(seg[1], m)
+    assert va.check(seg, partial=True)["problems"]
+
+
 def test_release_must_hold_its_own_week(tmp_path):
     d = tmp_path / "predictions-2026-45"
     d.mkdir()

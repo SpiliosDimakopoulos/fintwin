@@ -31,11 +31,14 @@ _spec.loader.exec_module(ap)
 REPO = "SpiliosDimakopoulos/fintwin"
 
 
-def check(paths: list[Path]) -> dict:
-    """Pure check over manifest files: problems, weeks, missed weeks and late archives."""
+def check(paths: list[Path], partial: bool = False) -> dict:
+    """Pure check over manifest files: problems, weeks, missed weeks and late archives. partial: the files are a
+    segment of the chain (e.g. a new manifest and its predecessor), so the oldest one's own link is not checked."""
     ms = {json.loads(p.read_text(encoding="utf-8"))["week"]: json.loads(p.read_text(encoding="utf-8")) for p in paths}
     problems = ap.verify_chain(paths)
     weeks = sorted(ms)
+    if partial and weeks:
+        problems = [x for x in problems if not x.startswith(f"{weeks[0]}: previous week")]
     gaps: list[str] = []
     for prev, week in zip(weeks, weeks[1:], strict=False):
         missing = ap.weeks_between(prev, week)
@@ -91,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("dir", nargs="?", type=Path, help="folder with manifest_*.json (searched recursively)")
     a.add_argument("--releases", action="store_true", help="download the manifests of every predictions-* release")
     a.add_argument("--repo", default=REPO)
+    a.add_argument("--partial", action="store_true", help="DIR is a segment: skip the oldest manifest's own link")
     a.add_argument("--expect-tip", metavar="WEEK:SHA256", help="trusted checkpoint the chain must still contain")
     args = a.parse_args(argv)
     if args.releases:
@@ -102,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     if not paths:
         print("chain BROKEN 0 weeks: no manifests found")
         return 1
-    r = check(paths)
+    r = check(paths, partial=args.partial)
     if args.expect_tip:
         week, _, sha = args.expect_tip.partition(":")
         r["problems"] += check_tip(paths, week, sha)
