@@ -139,7 +139,8 @@ def run(armed_from: str) -> int:
                 if w["path"].rsplit("/", 1)[-1] in MUST_BE_ENABLED and w["state"] != "active"]  # fmt: skip
     paths = va.download_manifests(Path(tempfile.mkdtemp(prefix="b4-silence-")), REPO)
     last_ck = next((r["tip"] for r in reversed(log) if r.get("tip")), None)
-    tip_problems = va.check_tip(paths, *last_ck) if last_ck else []
+    # the new tip is trusted only if the whole chain verifies and still holds the old checkpoint
+    tip_problems = va.check(paths)["problems"] + (va.check_tip(paths, *last_ck) if last_ck else [])
     hashes = {json.loads(p.read_text(encoding="utf-8"))["week"]: va.ap.sha256_file(p) for p in paths}
     tip = [max(hashes), hashes[max(hashes)]] if hashes else None
     r = evaluate(now, newest, disabled, threshold, armed_from, tip_problems)
@@ -198,4 +199,18 @@ if __name__ == "__main__":
     a.add_argument("--self-test", action="store_true")
     a.add_argument("--armed-from", default=ARMED_FROM)
     args = a.parse_args()
-    sys.exit(self_test() if args.self_test else run(args.armed_from))
+    if args.self_test:
+        sys.exit(self_test())
+    try:
+        sys.exit(run(args.armed_from))
+    except Exception as e:  # a failed check is not a healthy week: drop the marker, log it, try the local errand
+        MARKER.unlink(missing_ok=True)
+        HOME.mkdir(parents=True, exist_ok=True)
+        now = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with LOG.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"date": now, "outcome": "error", "error": repr(e)[:300]}) + "\n")
+        try:
+            alert([f"the silence check itself failed: {e!r}"[:200]])
+        except Exception:
+            pass
+        sys.exit(1)

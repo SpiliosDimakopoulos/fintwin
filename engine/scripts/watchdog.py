@@ -313,6 +313,9 @@ def heal(workflow: str, week: str, run_id: Any) -> None:
 def on_event() -> int:
     run = json.loads(os.environ["WORKFLOW_RUN"])
     workflow = run["name"]
+    if run.get("head_branch") not in (None, "main"):  # a branch dry run is not the production pipeline
+        print(json.dumps({"ignored": f"run {run['id']} on branch {run.get('head_branch')}"}))
+        return 0
     attempt = str(run.get("run_attempt", 1))  # this event's attempt, not a newer one's jobs
     jobs = json.loads(gh("run", "view", str(run["id"]), "--attempt", attempt, "-R", repo(), "--json", "jobs"))["jobs"]
     row = make_row(workflow, run, jobs)
@@ -343,7 +346,7 @@ def on_cron() -> int:
     releases = json.loads(gh("release", "list", "-R", repo(), "-L", "100", "--json", "tagName,publishedAt"))
     releases = [r for r in releases if r["tagName"].startswith("predictions-")]
     runs = json.loads(
-        gh("run", "list", "-R", repo(), "-w", "data.yml", "-L", "5", "--json", "conclusion,createdAt,databaseId")
+        gh("run", "list", "-R", repo(), "-w", "data.yml", "-b", "main", "-L", "5", "--json", "conclusion,createdAt,databaseId")
     )
     chain_ok = subprocess.run([sys.executable, "scripts/verify_archive.py", "--releases"], check=False).returncode == 0
     f = freshness(now, releases, chain_ok, runs)

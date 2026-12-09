@@ -114,7 +114,9 @@ jobs:
             --data /tmp/site-data --out ../predictions_archive --git-sha "$GIT_SHA" $PREV_ARGS
           echo "week=$(basename ../predictions_archive/manifest_*.json .json | sed 's/manifest_//')" >> "$GITHUB_OUTPUT"
           # the new manifest must chain onto its predecessor under the verifier's rules before anything is published
-          mkdir -p /tmp/chk && cp ../predictions_archive/manifest_*.json /tmp/chk/ && { cp /tmp/prev/manifest_*.json /tmp/chk/ 2>/dev/null || true; }
+          mkdir -p /tmp/chk && cp ../predictions_archive/manifest_*.json /tmp/chk/
+          if [ -n "$PREV_ARGS" ] && [ "$PREV_ARGS" != "--first" ]; then cp /tmp/prev/manifest_*.json /tmp/chk/; fi
+          [ "$(ls /tmp/chk/manifest_*.json | wc -l)" -eq "$([ -n "$PREV_ARGS" ] && [ "$PREV_ARGS" != "--first" ] && echo 2 || echo 1)" ]
           uv run python scripts/verify_archive.py --partial /tmp/chk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with: { name: predictions, path: predictions_archive/, if-no-files-found: error }
@@ -158,8 +160,10 @@ jobs:
             exit 1
           fi
           # a tag left without a release (e.g. a failed earlier attempt) must already point at $SHA, else refuse
-          if t=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha 2>/dev/null) && [ "$t" != "$SHA" ]; then
-            echo "tag $tag exists at $t, not at $SHA: refusing to publish the archive on another commit" >&2
+          if t=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha 2>&1); then
+            [ "$t" = "$SHA" ] || { echo "tag $tag exists at $t, not at $SHA: refusing to publish on another commit" >&2; exit 1; }
+          elif ! grep -q "HTTP 404" <<< "$t"; then
+            echo "cannot tell whether tag $tag exists: $t" >&2
             exit 1
           fi
           sha=$(python3 -c "import json;print(json.load(open('out/manifest_$WEEK.json'))['sha256'])")

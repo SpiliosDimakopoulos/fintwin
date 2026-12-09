@@ -45,7 +45,7 @@ if rel=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft,assets \
          --jq 'if .isDraft then "DRAFT" else .assets[].name end' 2>&1); then
   missing=""
   for a in "manifest_$week.json" "predictions_$week.parquet" "inputs_$week.zip"; do
-    grep -qx "$a" <<< "$rel" || missing="$missing $a"
+    grep -Fxq -- "$a" <<< "$rel" || missing="$missing $a"
   done
   if [ -n "$missing" ] || grep -qx DRAFT <<< "$rel"; then
     echo "$tag exists but is incomplete (draft or missing:$missing): fix it by hand, never overwrite (B4)" >&2
