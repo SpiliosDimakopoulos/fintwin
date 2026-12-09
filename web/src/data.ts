@@ -81,8 +81,8 @@ export type CrossRow = {
 export type Backtest = {
   cutoffs: Record<string, { date: string; label: string; stress: string }>;
   forecast: Record<string, ForecastBacktest>;
-  aggregate: Record<string, { coverage50: number; coverage90: number; median_crps_skill: number;
-    share_beating_baseline: number; cases: number }>;
+  aggregate: Record<string, { coverage50: number | null; coverage90: number | null; median_crps_skill: number | null;
+    share_beating_baseline: number | null; cases: number; cases_with_skill?: number }>;
   cross_section: { cutoff: string; rows: CrossRow[]; stats: Record<string, { spearman: number; p_value: number; n: number }>;
     failed: Record<string, string> };
 };

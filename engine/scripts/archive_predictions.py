@@ -55,7 +55,10 @@ import sys
 import zipfile
 from pathlib import Path
 
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
+# From 1.2.0 on (manifests written after 2026-12-09) the chain rules are strict: gap_weeks is always derived and checked,
+# even when empty. Older manifests (W44, W46, W50 are 1.1.0) are checked as they were published; never rewritten.
+STRICT_SCHEMA = (1, 2, 0)
 CREDIT_RATING_D = 0  # index 0 of the ratings ladder is "D" (index.json meta.ratings.labels)
 TARGETS = {
     "p_breach_*": "liquidity_floor_breach (cumulative within h quarters, h in the column name); rank-only vs distress labels",
@@ -109,7 +112,7 @@ def weeks_between(a: str, b: str) -> list[str]:
     return out
 
 
-GAP_REASON = "no archive: data build failed/skipped"
+GAP_REASON = "no archive was published for these weeks (data build or publication failed or was skipped)"
 GAP_NOTE = (
     "missed weeks are not re-run: their data as of a past date cannot be rebuilt without look-ahead "
     "(docs/growth/B4_PROSPECTIVE.md, 'a missed week stays missing')"
@@ -358,18 +361,34 @@ def write_inputs_zip(data_dir: Path, path: Path) -> None:
             z.writestr(zi, p.read_bytes())
 
 
+def _strict(m: dict) -> bool:
+    try:
+        return tuple(int(x) for x in str(m.get("schema_version", "0")).split(".")) >= STRICT_SCHEMA
+    except ValueError:
+        return False
+
+
 def verify_chain(manifest_paths: list[Path]) -> list[str]:
-    """Return a list of problems (empty = chain intact). Skipped weeks are fine; a missing or altered link is not."""
-    ms = {}
+    """Return a list of problems (empty = chain intact). Skipped weeks are fine; a missing or altered link is not.
+    Each week links to the IMMEDIATELY preceding archived week, so a week inserted later (a back-fill of a declared
+    gap) breaks the chain even when its own link is valid. Duplicate weeks and a half-null genesis are problems."""
+    ms: dict = {}
+    problems = []
     for p in manifest_paths:
         m = json.loads(p.read_text(encoding="utf-8"))
+        if m["week"] in ms:
+            problems.append(f"{m['week']}: duplicate week ({ms[m['week']][0].name} and {p.name})")
         ms[m["week"]] = (p, m)
-    problems = []
-    for i, week in enumerate(sorted(ms)):
+    weeks = sorted(ms)
+    for i, week in enumerate(weeks):
         p, m = ms[week]
         prev_week = m.get("prev_week")
         if i == 0 and m.get("prev_sha256") is None:
+            if prev_week is not None:
+                problems.append(f"{week}: genesis has prev_week {prev_week} but no prev_sha256")
             continue  # the first week of the chain
+        if _strict(m) and m.get("gap_weeks", []) != (weeks_between(prev_week, week) if prev_week else []):
+            problems.append(f"{week}: gap_weeks {m.get('gap_weeks', [])} is not derived from prev_week {prev_week}")
         if m.get("prev_sha256") is None:
             problems.append(f"{week}: prev_sha256 is null but it is not the first week")
         elif prev_week not in ms:
@@ -378,6 +397,8 @@ def verify_chain(manifest_paths: list[Path]) -> list[str]:
             problems.append(f"{week}: prev_sha256 does not match {prev_week}")
         elif prev_week >= week:
             problems.append(f"{week}: prev_week {prev_week} is not earlier")
+        elif prev_week != weeks[i - 1]:
+            problems.append(f"{week}: links to {prev_week}, not to the preceding archived week {weeks[i - 1]} (inserted?)")
     return problems
 
 
@@ -423,6 +444,14 @@ def archive(
     week = week_label(asof)
     y, w = iso_week(asof)
     data_release = f"{y}.{w:02d}"
+    if built_at:  # a full timestamp with a zone, normalised to UTC (its ISO week decides `late`)
+        try:
+            b = dt.datetime.fromisoformat(built_at.replace("Z", "+00:00"))
+        except ValueError:
+            raise SystemExit(f"--built-at {built_at!r} is not an ISO timestamp") from None
+        if b.tzinfo is None:
+            raise SystemExit(f"--built-at {built_at!r} has no time zone (use Z)")
+        built_at = b.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     built_at = built_at or dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     git_sha = git_sha or _git_sha()
     root = repo_root or Path(__file__).resolve().parents[2]
@@ -447,9 +476,12 @@ def archive(
     ciks = set()
     for f in _company_files(data_dir):
         try:
-            ciks.add(int(json.loads(f.read_text(encoding="utf-8"))["cik"]))
+            cik = int(json.loads(f.read_text(encoding="utf-8"))["cik"])
         except (KeyError, TypeError, ValueError):
-            pass
+            continue
+        if cik in ciks:
+            raise SystemExit(f"duplicate cik {cik} in {data_dir}: refusing an ambiguous archive")
+        ciks.add(cik)
     base_rates = derive_event_rates(universe_csv, ciks)
     if base_rates["stratum"]["4q"]["rate"] is None or base_rates["stratum"]["8q"]["rate"] is None:
         raise SystemExit("cannot derive baseline rates: no firm-origins for the dashboard stratum in the universe file")
@@ -503,7 +535,8 @@ def archive(
         else "first week of the chain: there is no previous manifest (prev_sha256 = null)",
         **gap_marker(prev_week, week, built_at, gap_reason),
     }
-    mf_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    # bytes, not write_text: the manifest hash must not depend on the OS newline (Windows writes CRLF)
+    mf_path.write_bytes((json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"))
     return pq_path, mf_path
 
 

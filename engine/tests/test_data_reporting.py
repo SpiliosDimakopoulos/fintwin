@@ -127,3 +127,26 @@ def test_build_backtests_weights_coverage_by_cases(monkeypatch, tmp_path):
     agg = json.loads((tmp_path / "backtest.json").read_text(encoding="utf-8"))["aggregate"]["revenue"]
     assert agg["coverage50"] == 0.75 and agg["cases"] == 2 * len(export.SHOWCASE)
     assert agg["share_beating_baseline"] == 1.0
+
+
+def test_aggregate_backtests_skips_undefined_skill_and_zero_weight():
+    import math
+
+    import pandas as pd
+
+    from fintwin import export
+
+    df = pd.DataFrame(
+        [
+            {"var": "revenue", "cov50": 0.5, "cov90": 0.9, "skill": 0.2, "n": 4},
+            {"var": "revenue", "cov50": 1.0, "cov90": 1.0, "skill": math.nan, "n": 4},
+            {"var": "cash", "cov50": 0.5, "cov90": 0.9, "skill": math.nan, "n": 0},
+        ]
+    )
+    agg = export.aggregate_backtests(df)
+    assert agg["revenue"]["share_beating_baseline"] == 1.0 and agg["revenue"]["cases_with_skill"] == 1
+    assert agg["revenue"]["coverage50"] == 0.75
+    assert agg["cash"] == {
+        "coverage50": None, "coverage90": None, "median_crps_skill": None, "share_beating_baseline": None,
+        "cases": 1, "cases_with_skill": 0,
+    }  # fmt: skip

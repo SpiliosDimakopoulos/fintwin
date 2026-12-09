@@ -154,7 +154,9 @@ def _same(a, b, path: str) -> None:
         assert isinstance(a, list) and len(a) == len(b), path
         for i, (x, y) in enumerate(zip(a, b, strict=True)):
             _same(x, y, f"{path}[{i}]")
-    elif isinstance(b, float) and not isinstance(a, bool) and isinstance(a, (int, float)):
+    elif isinstance(a, bool) or isinstance(b, bool):  # a JSON flag must not turn into a number (True == 1)
+        assert type(a) is type(b) and a == b, path
+    elif isinstance(b, float) and isinstance(a, (int, float)):
         assert a == pytest.approx(b, rel=REL, abs=ABS, nan_ok=True), path
     else:
         assert a == b, path
