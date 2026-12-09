@@ -6,6 +6,10 @@ uv run python scripts/verify_archive.py --releases       # download every predic
 Prints `chain ok N weeks; gaps: [..]; late: [..]` and exits 0, or `chain BROKEN ...` with each problem and exits 1.
 A missed week is legal (it stays missing: no back-fill, see docs/growth/B4_PROSPECTIVE.md); a broken link is not.
 A manifest that declares gap_weeks must declare exactly the weeks that are missing before it.
+
+  --expect-tip WEEK:SHA256   a trusted checkpoint kept OUTSIDE the releases (the PC silence check records one each
+                             week): the chain must still contain WEEK with exactly that manifest hash, and its tip must
+                             not be older. This is what detects a deleted tail, which an intact prefix cannot show.
 """
 
 from __future__ import annotations
@@ -39,8 +43,25 @@ def check(paths: list[Path]) -> dict:
         declared = ms[week].get("gap_weeks")
         if declared is not None and declared != missing:
             problems.append(f"{week}: declares gap_weeks {declared} but {missing} are missing")
+    for p in paths:  # a release must carry its own week's manifest (tag predictions-W holds manifest_W.json)
+        tag_week = p.parent.name.removeprefix("predictions-")
+        if p.parent.name.startswith("predictions-") and tag_week != json.loads(p.read_text(encoding="utf-8"))["week"]:
+            problems.append(f"release {p.parent.name} holds the manifest of another week ({p.name})")
     late = [w for w in weeks if ms[w].get("late")]
     return {"problems": problems, "weeks": weeks, "gaps": gaps, "late": late}
+
+
+def check_tip(paths: list[Path], week: str, sha256: str) -> list[str]:
+    """Problems against a trusted checkpoint (week, manifest sha256): the shared contract of CI and the PC check."""
+    hashes = {json.loads(p.read_text(encoding="utf-8"))["week"]: ap.sha256_file(p) for p in paths}
+    tip = max(hashes, default=None)
+    if tip is None or tip < week:
+        return [f"tip regressed: newest archived week is {tip}, the checkpoint says {week} existed"]
+    if week not in hashes:
+        return [f"checkpoint week {week} is missing from the chain (deleted?)"]
+    if hashes[week] != sha256:
+        return [f"{week}: manifest hash changed ({hashes[week][:12]}, checkpoint {sha256[:12]})"]
+    return []
 
 
 def summary(r: dict) -> str:
@@ -70,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("dir", nargs="?", type=Path, help="folder with manifest_*.json (searched recursively)")
     a.add_argument("--releases", action="store_true", help="download the manifests of every predictions-* release")
     a.add_argument("--repo", default=REPO)
+    a.add_argument("--expect-tip", metavar="WEEK:SHA256", help="trusted checkpoint the chain must still contain")
     args = a.parse_args(argv)
     if args.releases:
         paths = download_manifests(Path(tempfile.mkdtemp(prefix="b4-")), args.repo)
@@ -81,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
         print("chain BROKEN 0 weeks: no manifests found")
         return 1
     r = check(paths)
+    if args.expect_tip:
+        week, _, sha = args.expect_tip.partition(":")
+        r["problems"] += check_tip(paths, week, sha)
     print(summary(r))
     return 1 if r["problems"] else 0
 

@@ -139,8 +139,9 @@ def test_hash_chain(tmp_path):
     d2 = _make_data(tmp_path / "d2", "2026-11-02")
     d3 = _make_data(tmp_path / "d3", "2026-11-09")
     _, m1 = ap.archive(d1, out, **KW)
-    _, m2 = ap.archive(d2, out, built_at="t", git_sha="g", engine_version="v", prev_manifest=m1, universe_csv=_UNIV)
-    _, m3 = ap.archive(d3, out, built_at="t", git_sha="g", engine_version="v", prev_manifest=m2, universe_csv=_UNIV)
+    kw = dict(git_sha="g", engine_version="v", universe_csv=_UNIV)
+    _, m2 = ap.archive(d2, out, built_at="2026-11-02T07:00:00Z", prev_manifest=m1, **kw)
+    _, m3 = ap.archive(d3, out, built_at="2026-11-09T07:00:00Z", prev_manifest=m2, **kw)
     mf2 = json.loads(m2.read_text())
     assert mf2["prev_sha256"] == hashlib.sha256(m1.read_bytes()).hexdigest() and mf2["prev_week"] == "2026-44"
     assert ap.verify_chain([m1, m2, m3]) == []
@@ -221,3 +222,28 @@ def test_round_void_without_early_archive():
     assert sc.select_first_in_round(ms, "2026Q4")["week"] == "2026-42"
     ms.append({"round": "2026Q4", "asof": "2026-10-05", "week": "2026-41"})
     assert sc.select_first_in_round(ms, "2026Q4")["week"] == "2026-41"
+
+
+def test_manifest_bytes_are_lf_utf8_on_every_os(data, tmp_path):
+    _, m = ap.archive(data, tmp_path / "o", **KW)
+    raw = m.read_bytes()
+    assert b"\r" not in raw and raw == (json.dumps(json.loads(raw), indent=2, sort_keys=True) + "\n").encode()
+    assert json.loads(raw)["schema_version"] == ap.SCHEMA_VERSION == "1.2.0"
+
+
+@pytest.mark.parametrize("bad", ["t", "2026-10-26garbage", "2026-10-26T07:00:00"])
+def test_built_at_must_be_a_zoned_timestamp(data, tmp_path, bad):
+    with pytest.raises(SystemExit):
+        ap.archive(data, tmp_path / "o", **{**KW, "built_at": bad})
+
+
+def test_built_at_offset_normalised_to_utc(data, tmp_path):
+    # Monday 01:30 at +03:00 is Sunday 22:30 UTC: the UTC week decides, and the stamp is stored in UTC
+    _, m = ap.archive(data, tmp_path / "o", **{**KW, "built_at": "2026-10-26T01:30:00+03:00"})
+    assert json.loads(m.read_text())["built_at_utc"] == "2026-10-25T22:30:00Z"
+
+
+def test_duplicate_cik_refused(data, tmp_path):
+    (data / "companies" / "DUP.json").write_text(json.dumps(_company(100, "DUP")))
+    with pytest.raises(SystemExit, match="duplicate cik 100"):
+        ap.archive(data, tmp_path / "o", **KW)
