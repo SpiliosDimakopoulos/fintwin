@@ -111,7 +111,10 @@ def test_w46_to_w51_marker_chain_ok(w46_w51):
 
 def test_w48_backfill_refused(w46_w51):
     """A W48 archive built later from the valid W46 link must break the chain: W51 links to W46, not to W48."""
-    _write(w46_w51 / "manifest_2026-48.json", _link(w46_w51 / "manifest_2026-46.json", "2026-48", gap_weeks=["2026-47"], **S))
+    _write(
+        w46_w51 / "manifest_2026-48.json",
+        _link(w46_w51 / "manifest_2026-46.json", "2026-48", gap_weeks=["2026-47"], **S),
+    )
     probs = va.ap.verify_chain(sorted(w46_w51.glob("manifest_*.json")))
     assert any("not to the preceding archived week 2026-48" in p for p in probs)
 
