@@ -236,6 +236,28 @@ def build(tickers: list[str], with_backtests: bool = True) -> None:
         raise SystemExit(f"failed: {failed}")
 
 
+def aggregate_backtests(df: pd.DataFrame) -> dict:
+    """Per variable: n-weighted coverage, median skill and share of cases beating the baseline. An undefined skill
+    (NaN) is left out of both skill figures instead of counting as a loss; an empty aggregate is null, not a crash."""
+
+    def wavg(x: pd.Series, w: pd.Series) -> float | None:
+        ok = x.notna() & w.notna()
+        return float(np.average(x[ok], weights=w[ok])) if ok.any() and w[ok].sum() > 0 else None
+
+    out = {}
+    for v, g in df.groupby("var"):
+        skill = g["skill"].dropna()
+        out[v] = {
+            "coverage50": wavg(g["cov50"], g["n"]),
+            "coverage90": wavg(g["cov90"], g["n"]),
+            "median_crps_skill": float(skill.median()) if len(skill) else None,
+            "share_beating_baseline": float((skill > 0).mean()) if len(skill) else None,
+            "cases": len(g),
+            "cases_with_skill": len(skill),
+        }
+    return out
+
+
 def build_backtests() -> None:
     """Run forecast and cross-sectional backtests and write their JSON output under ``web/public``."""
     bt: dict[str, Any] = {"cutoffs": CUTOFFS, "forecast": {}, "aggregate": {}}
@@ -249,16 +271,7 @@ def build_backtests() -> None:
             for v, s in r["scores"].items()
         ]
     )
-    bt["aggregate"] = {
-        v: {
-            "coverage50": float(np.average(g["cov50"], weights=g["n"])),
-            "coverage90": float(np.average(g["cov90"], weights=g["n"])),
-            "median_crps_skill": float(g["skill"].median()),
-            "share_beating_baseline": float((g["skill"] > 0).mean()),
-            "cases": len(g),
-        }
-        for v, g in df.groupby("var")
-    }
+    bt["aggregate"] = aggregate_backtests(df)
     bt["cross_section"] = cross_section()
     _write(OUT / "backtest.json", bt)
     print("  backtests written")

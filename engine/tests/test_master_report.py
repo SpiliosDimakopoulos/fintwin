@@ -60,3 +60,24 @@ def test_eight_green_weeks_record_a8_8_and_a5_hooks(tmp_path, capsys):
 def test_retried_week_counts_by_its_last_run_and_archive_skips_are_ignored():
     rows = [row("2026-51", "failure"), row("2026-51", "skipped", "predictions-archive"), row("2026-51")]
     assert mr.week_status(rows) == {"2026-51": "green"}
+
+
+def test_incidents_block_two_classes_with_fix_rates():
+    def r(week, conclusion, sig, rid, attempt=1, retried=False):
+        return {**row(week, conclusion), "signature": sig, "run_id": rid, "attempt": attempt, "retried": retried}
+
+    rows = [
+        r("2026-48", "failure", "data/shard (<n>)/company twins/failure", 1, retried=True),
+        r("2026-48", "success", "", 1, attempt=2),
+        r("2026-49", "cancelled", "data/norms/x/cancelled", 2, retried=True),
+        r("2026-49", "cancelled", "data/norms/x/cancelled", 2, attempt=2),
+        r("2026-30", "failure", "data/shard (<n>)/old/failure", 3),  # older than 90 days: not counted
+    ]
+    inc = mr.incidents(rows, "2026-12-15")
+    assert inc == {
+        "cancelled-at-timeout": {"count": 2, "reruns": 1, "fixed": 0},
+        "data-job-failure": {"count": 1, "reruns": 1, "fixed": 1},
+    }
+    out = mr.report({**state(rows), "silence_open": 1}, "2026-12-15")
+    line = next(x for x in out["lines"] if x.startswith("FinTwin βλάβες"))
+    assert "data-job-failure 1 (επανάληψη διόρθωσε 1/1)" in line and "σιωπή: 1 ανοιχτά" in line

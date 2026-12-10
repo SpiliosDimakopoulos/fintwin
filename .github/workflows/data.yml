@@ -22,10 +22,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults: { run: { working-directory: engine } }
-    outputs: { week: "${{ steps.week.outputs.week }}" }
+    # ONE source revision for the whole run: shards, aggregate and parity check out exactly this SHA, so a push to
+    # main during the run cannot mix code revisions across the 16 shards
+    outputs: { week: "${{ steps.week.outputs.week }}", sha: "${{ steps.src.outputs.sha }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { ref: main }
+      - id: src
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with: { version: "0.12.5" }
       - id: week
@@ -52,7 +56,7 @@ jobs:
     defaults: { run: { working-directory: engine } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with: { ref: main }
+        with: { ref: "${{ needs.norms.outputs.sha }}" }
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with: { version: "0.12.5" }
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -68,6 +72,7 @@ jobs:
         with:
           name: shard-${{ matrix.i }}
           include-hidden-files: true
+          if-no-files-found: error   # a shard that produced nothing must fail, not upload an empty set
           path: |
             web/public/data/companies/
             web/public/data/timeline/
@@ -84,9 +89,9 @@ jobs:
     outputs: { sha: "${{ steps.src.outputs.sha }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with: { ref: main }
+        with: { ref: "${{ needs.norms.outputs.sha }}" }
       - id: src
-        # the code revision the goldens come from; parity tests and builds exactly this one, not a later main
+        # the code revision the goldens come from (= norms' SHA); parity tests and builds exactly this one
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with: { version: "0.12.5" }
@@ -94,6 +99,8 @@ jobs:
         with: { path: engine/.cache/edgar, key: "edgar-${{ needs.norms.outputs.week }}", restore-keys: "edgar-" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: norms, path: engine/fintwin/data }
+      - name: Clean output folders (only files from this run's 16 shards may count toward coverage)
+        run: rm -rf web/public/data/companies web/public/data/timeline engine/.cache/batch engine/.cache/failed
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { pattern: "shard-*", merge-multiple: true, path: . }
       - name: Index, calibration, backtests, goldens, analyst notes
