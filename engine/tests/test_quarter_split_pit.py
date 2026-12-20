@@ -1,5 +1,6 @@
 """No look-ahead in the quarter split (C-fin-1): widening QUARTER_DAYS to (75, 126) keeps 16-week quarters; this checks
 that the split built at a cut date uses only facts filed on or before it, including the de-cumulated legs."""
+
 import pandas as pd
 import pytest
 
