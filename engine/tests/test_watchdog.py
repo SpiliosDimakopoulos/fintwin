@@ -127,7 +127,9 @@ def test_freshness_stale_and_catch_up():
 
 
 def test_gate_failure_confirmed_only_when_data_aggregate_failed():
-    gate = wd.make_row("predictions-archive", run(rid=9, name="predictions-archive"), jobs(job="gate", fail_step="gate"))
+    gate = wd.make_row(
+        "predictions-archive", run(rid=9, name="predictions-archive"), jobs(job="gate", fail_step="gate")
+    )
     green = wd.make_row("data", run(conclusion="success", rid=8), jobs(conclusion="success"))
     parity_red = wd.make_row("data", run(rid=8), jobs(job="parity"))  # aggregate fine, only the parity job red
     for rows in ([], [green], [parity_red]):
@@ -176,7 +178,11 @@ def test_stale_uses_full_timedelta():
 CLASS_CASES = [
     ("", "startup_failure", "startup-failure"),
     ("watchdog/dispatch/predictions-archive/failure", "failure", "dispatch-failed"),
-    ("predictions-archive/release/anchor the manifest hash externally (opentimestamps)/cancelled", "cancelled", "ots-timeout"),
+    (
+        "predictions-archive/release/anchor the manifest hash externally (opentimestamps)/cancelled",
+        "cancelled",
+        "ots-timeout",
+    ),
     ("predictions-archive/gate/gate/failure", "failure", "gate-incomplete-release"),
     ("data/norms/sector leverage norms (also warms the edgar cache)/cancelled", "cancelled", "cancelled-at-timeout"),
     ("data/shard (<n>)/company twins/failure", "failure", "data-job-failure"),
@@ -205,9 +211,16 @@ def _history(n_fixed: int, n_failed: int) -> list[dict]:
     rows, rid = [], 100
     for k in range(n_fixed + n_failed):
         created = (dt.datetime(2026, 9, 7) + dt.timedelta(weeks=k)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        first = {**wd.make_row("data", run(rid=rid + k, created=created), jobs(fail_step=f"step {chr(97 + k)}")), "retried": True}
+        first = {
+            **wd.make_row("data", run(rid=rid + k, created=created), jobs(fail_step=f"step {chr(97 + k)}")),
+            "retried": True,
+        }
         ok = k < n_fixed
-        again = wd.make_row("data", run(rid=rid + k, attempt=2, created=created, conclusion="success" if ok else "failure"), jobs(conclusion="success" if ok else "failure", fail_step=f"step {chr(97 + k)}"))
+        again = wd.make_row(
+            "data",
+            run(rid=rid + k, attempt=2, created=created, conclusion="success" if ok else "failure"),
+            jobs(conclusion="success" if ok else "failure", fail_step=f"step {chr(97 + k)}"),
+        )
         rows += [first, again]
     return rows
 
