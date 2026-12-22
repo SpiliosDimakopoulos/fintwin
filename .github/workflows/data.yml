@@ -37,6 +37,15 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with: { path: engine/.cache/edgar, key: "edgar-${{ steps.week.outputs.week }}", restore-keys: "edgar-" }
       - run: uv sync --locked
+      # the last good copy, for a day when FRED refuses the runner (fred.STALE_OK_DAYS)
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with: { path: engine/.cache/fred, key: "fred-${{ github.run_id }}-${{ github.run_attempt }}", restore-keys: "fred-" }
+      - name: FRED series, once for the whole run (16 shards asking at the same second got 403)
+        run: uv run python -m fintwin.pipeline fred
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with: { path: engine/.cache/fred, key: "fred-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with: { name: fred, path: engine/.cache/fred/, include-hidden-files: true, if-no-files-found: error, overwrite: true }
       - name: Sector leverage norms (also warms the EDGAR cache)
         run: uv run python -m fintwin.pipeline norms
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -63,6 +72,8 @@ jobs:
         with: { path: engine/.cache/edgar, key: "edgar-${{ needs.norms.outputs.week }}", restore-keys: "edgar-" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: norms, path: engine/fintwin/data }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: fred, path: engine/.cache/fred }
       - run: uv sync --locked
       - name: Start from empty output folders (only this shard's files are uploaded)
         run: rm -rf ../web/public/data/companies ../web/public/data/timeline .cache/batch .cache/failed
@@ -99,6 +110,8 @@ jobs:
         with: { path: engine/.cache/edgar, key: "edgar-${{ needs.norms.outputs.week }}", restore-keys: "edgar-" }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: norms, path: engine/fintwin/data }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with: { name: fred, path: engine/.cache/fred }
       - name: Clean output folders (only files from this run's 16 shards may count toward coverage)
         run: rm -rf web/public/data/companies web/public/data/timeline engine/.cache/batch engine/.cache/failed
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
