@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 from .edgar import FrozenMiss, fetch, fill_only, frozen, write_atomic
 
@@ -20,6 +21,8 @@ SERIES = {
     "long_rate": "DGS10",  # 10-year Treasury, % p.a.
     "credit_spread": "BAA10Y",  # Moody's Baa minus 10y Treasury, % p.a.
 }
+REGIME_SERIES = ("USREC", "GDP")  # recession_regime
+STALE_OK_DAYS = 15  # when FRED refuses, a copy this old is still used (the refresh is weekly), with a warning
 
 
 def fred_series(series_id: str, max_age_hours: float = 24) -> pd.Series:
@@ -31,11 +34,25 @@ def fred_series(series_id: str, max_age_hours: float = 24) -> pd.Series:
         not (frozen() or fill_only()) and time.time() - path.stat().st_mtime > max_age_hours * 3600
     ):
         url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-        write_atomic(path, fetch(url, sec=False).text.encode("utf-8"))
+        try:
+            write_atomic(path, fetch(url, sec=False).text.encode("utf-8"))
+        except requests.RequestException as e:  # FRED answers 403 to some GitHub runners for hours
+            age = (time.time() - path.stat().st_mtime) / 86400 if path.exists() else math.inf
+            if age > STALE_OK_DAYS:
+                raise
+            print(
+                f"WARNING: FRED {series_id} not refreshed ({type(e).__name__}: {e}); using the {age:.1f}-day-old copy"
+            )
     df = pd.read_csv(io.StringIO(path.read_text(encoding="utf-8")))
     s = pd.to_numeric(df.iloc[:, 1], errors="coerce")
     s.index = pd.to_datetime(df.iloc[:, 0])
     return s.dropna() / 100.0
+
+
+def warm() -> None:
+    """Fetch every series the pipeline reads, so one job can hand the files to all the others."""
+    for s in (*SERIES.values(), *REGIME_SERIES):
+        print(f"  FRED {s}: {len(fred_series(s))} rows")
 
 
 def macro_quarterly(asof: str | None = None) -> pd.DataFrame:

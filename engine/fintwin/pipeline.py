@@ -1,5 +1,6 @@
 """Sharded build pipeline, designed for free GitHub Actions runners (and runnable locally).
 
+    python -m fintwin.pipeline fred                  # the FRED series, once for the whole run
     python -m fintwin.pipeline norms                 # sector leverage norms for the whole universe
     python -m fintwin.pipeline shard 3 10            # shard 3 of 10: company snapshots, validation, time machine
     python -m fintwin.pipeline aggregate             # index, calibration, backtests, goldens, notes
@@ -169,12 +170,16 @@ def aggregate() -> None:
 
 if __name__ == "__main__":
     warnings.simplefilter("ignore")
-    usage = "usage: python -m fintwin.pipeline norms | shard I N | aggregate"
+    usage = "usage: python -m fintwin.pipeline fred | norms | shard I N | aggregate"
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "shard" and len(sys.argv) != 4:
         raise SystemExit(usage)
     if cmd == "norms":
         norms()
+    elif cmd == "fred":
+        from .data import fred
+
+        fred.warm()
     elif cmd == "shard":
         shard(int(sys.argv[2]), int(sys.argv[3]))
     elif cmd == "aggregate":

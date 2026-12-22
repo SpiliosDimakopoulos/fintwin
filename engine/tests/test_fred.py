@@ -6,6 +6,7 @@ import time
 import numpy as np
 import pandas as pd
 import pytest
+import requests
 
 from fintwin.data import fred
 
@@ -52,6 +53,35 @@ def test_stale_cache_is_refetched(served, tmp_path):
     _age(path, 48 * 3600)
     assert list(fred.fred_series("X", max_age_hours=24)) == [1.5, 2.5]
     assert len(served) == 1
+
+
+def _refused(url, **k):
+    raise requests.HTTPError("403 Client Error: Forbidden")
+
+
+def test_a_refusal_falls_back_to_the_recent_copy_and_says_so(served, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(fred, "fetch", _refused)
+    path = tmp_path / "X.csv"
+    path.write_text(CSV, encoding="utf-8")
+    _age(path, 7 * 86400)
+    assert list(fred.fred_series("X")) == [1.5, 2.5]
+    assert "FRED X not refreshed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("age_days", [None, fred.STALE_OK_DAYS + 1])
+def test_a_refusal_with_no_or_an_old_copy_is_an_error(served, tmp_path, monkeypatch, age_days):
+    monkeypatch.setattr(fred, "fetch", _refused)
+    if age_days:
+        path = tmp_path / "X.csv"
+        path.write_text(CSV, encoding="utf-8")
+        _age(path, age_days * 86400)
+    with pytest.raises(requests.HTTPError):
+        fred.fred_series("X")
+
+
+def test_warm_fetches_every_series_the_pipeline_reads(served):
+    fred.warm()
+    assert len(served) == len(fred.SERIES) + len(fred.REGIME_SERIES)
 
 
 def test_frozen_missing_file_raises_and_never_fetches(served, monkeypatch):
