@@ -1,9 +1,8 @@
 """Bankruptcy tests on the census, the hard task among already-weak firms, and fragility versus exposure in 2020.
 
-The first version of the paper compared 27 prominent Chapter 11 filers of 2020 with today's S&P 500, a task that
-size alone nearly solves and in which the survivors are known to have survived. Here the event is any Item 1.03
-8-K, the population is every non-financial XBRL filer alive at the cutoff, and a second test asks the question
-practitioners care about: among firms that already look weak, which ones fail?
+The event is any Item 1.03 8-K and the population is every non-financial XBRL filer alive at the cutoff. Comparing
+prominent Chapter 11 filers with today's S&P 500 would be too easy: size alone nearly separates them, and the
+survivors are known to have survived. A second test asks which firms fail among those that already look weak.
 """
 
 from __future__ import annotations
@@ -88,7 +87,7 @@ def bankruptcy_panel(p: pd.DataFrame, b: int) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- 2020: fragility versus exposure
+# 2020: fragility versus exposure
 def exposure_regression(sev, depth, twin, fcf, formula, cluster) -> dict:
     """Rank regression of burn severity on the industry shock, the twin at that shock and the FCF margin.
 
@@ -184,7 +183,7 @@ def exposure(xs: pd.DataFrame, b: int) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- probability scores
+# probability scores
 def _ok(p: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     p, y = np.asarray(p, float), np.asarray(y, float)
     m = np.isfinite(p) & np.isfinite(y)
@@ -270,7 +269,7 @@ def block_ci(stat, cols: list[np.ndarray], blocks: np.ndarray, b: int, seed: int
     return {"ci": [float(np.percentile(draws, 2.5)), float(np.percentile(draws, 97.5))], "blocks": len(groups)}
 
 
-# ---------------------------------------------------------------- benchmarks trained on earlier years
+# benchmarks trained on earlier years
 def fit_logit(X: np.ndarray, y: np.ndarray, ridge: float = 1e-3, iters: int = 100) -> dict:
     """Logistic regression by Newton steps with a small ridge (stable under separation, no extra dependency).
     Regressors are standardized with the training moments, which are returned with the coefficients."""
@@ -332,7 +331,7 @@ def benchmark_probs(df: pd.DataFrame, y: np.ndarray, k: int, cols: tuple[str, ..
     return out
 
 
-# ---------------------------------------------------------------- credit events and liquidity shortfall
+# credit events and liquidity shortfall
 CREDIT_ITEMS = ("1.03", "2.04", "3.01")
 
 
@@ -380,8 +379,8 @@ def shortfall_label(ce: float, cash_min: float | None, raise_: float | None) -> 
 def liquidity_frame(cache: Path, min_log_rev: float = S.MIN_LOG_REV) -> pd.DataFrame:
     """One row per firm-year from the shards' `liquidity`, `outcome`, `features` and `credit_events` blocks."""
     rows = []
-    # D8 as in `stats.main`: a firm-year whose cutoff falls inside a running Chapter 11 case is neither a survivor
-    # nor a new filer (12-11-2026 review, S3: B2 / B3 used to keep them)
+    # as in `stats.main`: a firm-year whose cutoff falls inside a running Chapter 11 case is neither a survivor
+    # nor a new filer
     bkd, raw = S.bankruptcy_dates(), S.bankruptcy_filings()
     excluded = 0
     for f in sorted(Path(cache).glob("*.json")):
@@ -492,8 +491,8 @@ def _versus(df: pd.DataFrame, p: np.ndarray, y: np.ndarray, k: int, years: list[
         for t in sorted(set(yr[test].tolist()))
     }
     # success rule of REVISION_PLAN_3 §2.2 B2: Brier skill > 0 against the logit, year-block CI excluding 0. With
-    # fewer than MIN_BLOCKS cutoff years the percentile "CI" is the min / max of the yearly skills (12-11-2026 review,
-    # S2), so no verdict is given
+    # fewer than MIN_BLOCKS cutoff years the percentile "CI" is the min / max of the yearly skills, so no verdict is
+    # given
     yb = out["bss_vs_logit"]["year_block"]
     lo = yb["ci"][0]
     if yb["blocks"] < MIN_BLOCKS:
@@ -511,7 +510,7 @@ def liquidity_section(df: pd.DataFrame, b: int = 2000) -> dict:
     if df.empty:
         return {}
     out: dict = {
-        "in_bankruptcy_excluded": int(df.attrs.get("in_bankruptcy_excluded", 0)),  # D8 (S3)
+        "in_bankruptcy_excluded": int(df.attrs.get("in_bankruptcy_excluded", 0)),
         "definition": {
             "forecast": "share of paths with cash + undrawn revolver < 0 in some quarter within k",
             "realized": f"credit event (8-K 1.03/2.04/3.01) within k quarters, or cash-like < {SHORT_CASH:.0%} of "
@@ -530,7 +529,7 @@ def liquidity_section(df: pd.DataFrame, b: int = 2000) -> dict:
                 "recession": _versus(df, df[f"rec{k}"].to_numpy(float), y, k, all_years, b),
             }
         out[label] = res
-    # The single B2 test (§2.2), named before any rerun-5 result (12-11-2026, S2): the B2 label (shortfall), 8
+    # The single B2 test (REVISION_PLAN_3 §2.2), named before the results were seen: the B2 label (shortfall), 8
     # quarters (the panel's outcome horizon), and the Recession version, the only one whose year-block CI has enough
     # cutoff years; the other seven cells are descriptive.
     cell = out.get("shortfall", {}).get("8", {}).get("recession", {})
@@ -539,7 +538,7 @@ def liquidity_section(df: pd.DataFrame, b: int = 2000) -> dict:
         "cell": "shortfall / 8 / recession",
         "success": cell.get("success"),
         "blocks": lv.get("year_block", {}).get("blocks"),
-        # the percentile year-block CI is a little narrow with 5-8 blocks (round 2): the firm-block CI beside it
+        # the percentile year-block CI is a little narrow with 5-8 blocks: the firm-block CI beside it
         "year_block_ci": lv.get("year_block", {}).get("ci"),
         "firm_block_ci": lv.get("firm_block", {}).get("ci"),
     }

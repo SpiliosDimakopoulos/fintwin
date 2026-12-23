@@ -45,7 +45,7 @@ def pct(x, d=0):
     return f"{x * 100:.{d}f}\\%"
 
 
-# ---- headline numbers ----
+# headline numbers
 xs = cal["cross_section"]
 m("NCompanies", cal["n_companies"])
 m("NForecasts", f"{cal['n_forecasts']:,}".replace(",", "{,}"))
@@ -87,7 +87,7 @@ m("CclStressHealth", f"{ccl['stress']['health_score']:.0f}")
 
 (OUT / "numbers.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in macros.items()), encoding="utf-8")
 
-# ---- Figure 1: cross-section ----
+# Figure 1: cross-section
 rows = [r for r in xs["rows"] if r.get("realized_min_cum_fcf_pct_rev") is not None]
 fig, ax = plt.subplots(figsize=(5.2, 3.2))
 x = np.array([r["health_stress"] for r in rows])
@@ -104,7 +104,7 @@ ax.set_ylabel("Realized worst cum. FCF 2020-21, % revenue")
 fig.savefig(FIG / "cross_section.pdf")
 plt.close(fig)
 
-# ---- Figure 2: PIT histograms + coverage by year ----
+# Figure 2: PIT histograms + coverage by year
 fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.3))
 for ax, (var, title) in zip(axes[:2], (("revenue", "Revenue"), ("cash_like", "Cash")), strict=False):
     h = np.array(cal["vars"][var]["pit_hist"])
@@ -126,7 +126,7 @@ fig.tight_layout()
 fig.savefig(FIG / "calibration.pdf")
 plt.close(fig)
 
-# ---- Figure 3: Carnival pre-COVID forecast vs reality, and structural test ----
+# Figure 3: Carnival pre-COVID forecast vs reality, and structural test
 f = bt["forecast"]["CCL:pre_covid"]
 fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.5))
 s = f["series"]["revenue"]
@@ -159,7 +159,7 @@ fig.tight_layout()
 fig.savefig(FIG / "carnival.pdf")
 plt.close(fig)
 
-# ---- Figure 4: Sobol for three contrasting companies ----
+# Figure 4: Sobol for three contrasting companies
 picks = [t for t in ("CCL", "BA", "INTC") if (DATA / "companies" / f"{t}.json").exists()]
 fig, axes = plt.subplots(1, len(picks), figsize=(7.0, 2.1), sharey=True)
 for ax, t in zip(np.atleast_1d(axes), picks, strict=False):

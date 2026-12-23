@@ -1,5 +1,4 @@
-"""Corporate families of the universe (a reader, 12-11-2026 reply): registrants of one group are linked when they
-appear on the same filing.
+"""Corporate families of the universe: registrants of one group are linked when they appear on the same filing.
 
 A joint filing lists every co-registrant under one accession number, so two universe CIKs that share an accession
 number on a 10-K, 10-Q or 8-K (or an amendment) belong to one group: a parent and the subsidiaries with their own
@@ -8,7 +7,7 @@ holder under one accession too, and would join investors to their holdings, so t
 from the whole snapshot (a clustering unit, not a predictor, so no point-in-time issue); a merger 8-K filed jointly
 by acquirer and target joins them, which only makes the clusters larger (conservative).
 
-Used as a robustness check declared after the pre-specification (docs/review_2026-10/RERUN5_PLAN.md, WP6): the
+Used as a robustness check declared after the pre-specification (docs/review_2026-10/RERUN5_PLAN.md): the
 bootstrap resamples families instead of firms, and a group's bankruptcy counts once per family and cutoff.
 """
 

@@ -1,4 +1,4 @@
-"""WP6 (a reader): non-accounting rivals, point in time."""
+"""Non-accounting rivals, point in time."""
 
 from __future__ import annotations
 

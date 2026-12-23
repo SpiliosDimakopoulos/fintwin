@@ -20,9 +20,9 @@ def stats(limit: int | None = None, years: set[int] | None = None) -> None:
     from .units import family_pass
 
     d = M.spec_dir(M.run_tag(limit, years))
-    name = d.name + ("_family" if family_pass() else "")  # the family pass (WP6) writes beside the firm pass
+    name = d.name + ("_family" if family_pass() else "")  # the family pass writes beside the firm pass
     for old in (M.ROOT / "_results" / f"{name}_cfo_errors.csv", M.ROOT / "_results" / f"{name}.json"):
-        old.unlink(missing_ok=True)  # before any check: a failed stats leaves no earlier file for cross-spec (round 3)
+        old.unlink(missing_ok=True)  # before any check: a failed stats leaves no earlier file for cross-spec
     M.check_run(d, limit, years)
     summary = M.check_failures(M._shards(d))
     main(d, cfo_errors=M.ROOT / "_results" / f"{name}_cfo_errors.csv")
@@ -46,7 +46,7 @@ def cross_spec(a: str, b: str) -> dict:
     frames = [pd.read_csv(f, dtype={"ticker": str}) for f in files]
     res = compare(frames[0], frames[1], names=(a, b))
     # the one confirmatory test of REVISION_PLAN_3: walk-forward v3 against v2-pre, firm units; every other pairing
-    # (grid v3, the family pass) is descriptive (round 2, N1; RERUN5_SUPPLEMENT)
+    # (grid v3, the family pass) is descriptive (RERUN5_SUPPLEMENT)
     res["role"] = "confirmatory" if (a, b) == ("v3-wf", "v2-pre") else "descriptive"
     dest = M.ROOT / "_results" / f"cross_spec_{a}_vs_{b}.json"
     dest.write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
@@ -67,7 +67,7 @@ def main(argv: list[str]) -> None:
         if "dry" in opt:
             raise SystemExit("`stats --dry` is gone: pass the run's --limit / --cutoffs (one directory per run)")
         stats(limit, years)
-    elif cmd == "families":  # CIK -> family of the universe from the snapshot's joint filings (WP6)
+    elif cmd == "families":  # CIK -> family of the universe from the snapshot's joint filings
         from . import families as F
 
         out = M.ROOT / "_results" / "families.json"

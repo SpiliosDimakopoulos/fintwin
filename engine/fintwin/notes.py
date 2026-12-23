@@ -120,7 +120,7 @@ def write_note(c: dict, meta: dict) -> dict:
     sob = c.get("sobol")
     verdict = _verdict(h)
 
-    # ---- headline & summary ----
+    # headline & summary
     if rs["p50"] is None:
         breaking = (
             f"can fund itself even through a {_pct(rs_t['hi'])} revenue drop over "
@@ -156,7 +156,7 @@ def write_note(c: dict, meta: dict) -> dict:
             f"{tornado[0]['d_health']:+.1f} points."
         )
 
-    # ---- risks ----
+    # risks
     risks = []
     rev_t = next((t for t in c["tornado"] if t["knob"] == "sales_depth"), None)
     if rev_t and rev_t["d_health"] < -5:
@@ -224,7 +224,7 @@ def write_note(c: dict, meta: dict) -> dict:
             }
         )
 
-    # ---- resilience ----
+    # resilience
     resilience = []
     if p["cash0"] >= mat4:
         resilience.append(f"Cash of {_money(p['cash0'])} covers the next four quarters of maturities ({_money(mat4)}).")
@@ -246,7 +246,7 @@ def write_note(c: dict, meta: dict) -> dict:
         resilience.append("It would take a revenue collapse of more than half to make a cash shortfall likely.")
     resilience = resilience[:4] or ["Few structural buffers: resilience relies on market access and management cuts."]
 
-    # ---- scenario notes ----
+    # scenario notes
     notes = []
     for k in sorted((k for k in pr if k != "base"), key=lambda k: pr[k]["health_score"]):
         v = pr[k]
@@ -259,7 +259,7 @@ def write_note(c: dict, meta: dict) -> dict:
             }
         )
 
-    # ---- watch list ----
+    # watch list
     watch = [
         f"Quarterly cash relative to the next 12 months of maturities (now {_money(p['cash0'])} vs {_money(mat4)})."
     ]

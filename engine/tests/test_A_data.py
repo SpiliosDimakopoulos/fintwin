@@ -1,4 +1,4 @@
-"""Revision-3 data-layer fixes (workstream A): D1-D3, D5-D7, D9, D11-D13, MM-F4 data side, plus D15 coverage."""
+"""Revision-3 data-layer fixes: D1-D3, D5-D7, D9, D11-D13, MM-F4 data side, plus D15 coverage."""
 
 import numpy as np
 import pandas as pd
@@ -69,7 +69,7 @@ def _new_layer(monkeypatch):
     monkeypatch.setenv("FINTWIN_DATA_LEGACY", "0")
 
 
-# ---- D1: full quarterly calendar ----
+# full quarterly calendar
 
 
 def test_D1_missing_quarter_is_a_gap_row_not_dropped(monkeypatch):
@@ -113,7 +113,7 @@ def test_D1_gap_rows_follow_52_53_week_balance_sheet_dates(monkeypatch):
     assert q["gap"].tolist() == [False, False, False, True, False, False, False]
 
 
-# ---- D2: no per-quarter zero fill ----
+# no per-quarter zero fill
 
 
 def test_D2_balances_carry_forward_flows_stay_missing(monkeypatch):
@@ -129,7 +129,7 @@ def test_D2_balances_carry_forward_flows_stay_missing(monkeypatch):
     assert legacy["receivables"].iloc[4] == 0.0 and legacy["dividends"].iloc[6] == 0.0
 
 
-# ---- D3: total debt ----
+# total debt
 
 
 def test_D3_untagged_quarter_is_missing_not_zero(monkeypatch):
@@ -179,7 +179,7 @@ def test_D3_total_debt_parts():
     assert F._total_debt(q).tolist()[:3] == [115.0, 7.0, 90.0] and np.isnan(F._total_debt(q).iloc[3])
 
 
-# ---- D5: deterministic same-day ties ----
+# deterministic same-day ties
 
 
 def test_D5_same_day_amendment_tie_is_deterministic_and_row_consistent():
@@ -205,7 +205,7 @@ def test_D5_same_day_amendment_tie_is_deterministic_and_row_consistent():
     assert r["accn"] == "new" and pd.isna(r["frame"])
 
 
-# ---- D6: Q4 from one vintage ----
+# Q4 from one vintage
 
 
 def test_D6_q4_uses_the_ytd_leg_as_known_when_the_annual_was_filed():
@@ -235,7 +235,7 @@ def test_D6_q4_without_a_consistent_vintage_is_dropped_and_flagged():
     assert pd.Timestamp("2024-12-31") not in q and diag["vintage_mixed"]
 
 
-# ---- D7: level check at a tag switch ----
+# level check at a tag switch
 
 
 def test_D7_tag_switch_with_a_level_break_is_flagged(monkeypatch):
@@ -264,7 +264,7 @@ def test_D7_consistent_tag_switch_is_not_flagged(monkeypatch):
     assert "splice" not in d.flags and not d.quarters["splice_break"].any()
 
 
-# ---- D9: fiscal-year-end changes ----
+# fiscal-year-end changes
 
 
 def test_D9_recast_quarters_overlapping_by_two_months_are_dropped(monkeypatch):
@@ -284,7 +284,7 @@ def test_D9_recast_quarters_overlapping_by_two_months_are_dropped(monkeypatch):
     assert pd.Timestamp("2023-05-31") in c.load(monkeypatch, legacy=True).quarters.index
 
 
-# ---- D13: signs ----
+# signs
 
 
 def test_D13_negative_outflows(monkeypatch):
@@ -296,7 +296,7 @@ def test_D13_negative_outflows(monkeypatch):
     assert (c.load(monkeypatch, legacy=True).quarters["capex"] == -8.0).all()
 
 
-# ---- MM-F4 (data side): D&A ----
+# D&A
 
 
 def test_MMF4_da_from_parts_and_missing_flag(monkeypatch):
@@ -321,7 +321,7 @@ def test_MMF4_annual_only_da_gives_an_estimate_and_a_note(monkeypatch):
     assert early["da_annual"].isna().all()
 
 
-# ---- D11: XBRL fallback instance choice and precision ----
+# XBRL fallback instance choice and precision
 
 
 def test_D11_instance_candidates_skip_reference_files():
@@ -363,7 +363,7 @@ def test_D11_augment_tries_the_next_candidate(monkeypatch):
     assert seen == [b"<definitions/>"]
 
 
-# ---- D12: universe financial filter ----
+# universe financial filter
 
 
 def test_D12_financial_filter_matches_ff12_and_keeps_shells(monkeypatch):
@@ -374,7 +374,7 @@ def test_D12_financial_filter_matches_ff12_and_keeps_shells(monkeypatch):
     assert is_financial(6770) and not is_financial(6900)
 
 
-# ---- D15: remaining coverage ----
+# remaining coverage
 
 
 def test_D15_align_tolerance():
@@ -390,7 +390,7 @@ def test_legacy_frame_has_revision_2_columns_only(monkeypatch):
     assert d.imputed is None and d.flags == {} and d.quarters["receivables"].iloc[2] == 0.0
 
 
-# ---- rerun 5 (12-11-2026): restated annuals, zero-valued revenue tags ----
+# restated annuals, zero-valued revenue tags
 
 
 def test_D6_restated_annual_in_a_later_10k_is_not_differenced_against_the_original_ytd():
@@ -442,7 +442,7 @@ def test_a_genuine_zero_revenue_without_another_tag_is_kept(monkeypatch):
 
 def test_D6_annual_leg_comes_from_an_annual_report_not_a_10q():
     # Church & Dwight 2023: 10-Qs carry an FY2022 fact of another context (179) filed after the 9-month comparative;
-    # pairing it with the YTD gave Q4 2022 = -3,760.6M (round-2 review)
+    # pairing it with the YTD gave Q4 2022 = -3,760.6M
     rows = [
         fact("2022-01-01", "2022-09-30", 4000.0, "2022-10-28", "q3-22"),
         fact("2022-01-01", "2022-12-31", 5375.0, "2023-02-15", "k-22", "10-K"),

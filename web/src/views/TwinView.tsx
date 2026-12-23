@@ -37,7 +37,7 @@ export function TwinView({ c, meta, index, onStress, onMachine, onOpen, onRewind
 
   return (
     <div className="fade-in">
-      {/* ---------- masthead ---------- */}
+      {/* masthead */}
       <Section>
         <div className="cols-main" style={{ alignItems: "end" }}>
           <div>
@@ -77,7 +77,7 @@ export function TwinView({ c, meta, index, onStress, onMachine, onOpen, onRewind
 
       <ModelNote />
 
-      {/* ---------- peers ---------- */}
+      {/* peers */}
       {index.companies[c.ticker] && (
         <Section eyebrow="Context" title={`Among ${Object.keys(index.companies).length} companies`}
           note={`Each dot is one company's twin; ${c.sector || "sector"} peers in blue. Hover any dot to compare, click to open it.`}>
@@ -89,7 +89,7 @@ export function TwinView({ c, meta, index, onStress, onMachine, onOpen, onRewind
         </Section>
       )}
 
-      {/* ---------- analyst notes ---------- */}
+      {/* analyst notes */}
       {memo && (
         <Section eyebrow="Analyst notes" title="Reading the twin" note={`Written ${memo.generated_by === "deterministic" ? "by a rule-based analyst" : `by ${memo.generated_by ?? "an automated analyst"}`} from this company's simulation results; every figure is checked against the model output. A description of model results, not a credit opinion or investment advice.`}>
           <p className="prose" style={{ marginBottom: 28 }}>{memo.summary}</p>
@@ -119,7 +119,7 @@ export function TwinView({ c, meta, index, onStress, onMachine, onOpen, onRewind
         </Section>
       )}
 
-      {/* ---------- scenarios ---------- */}
+      {/* scenarios */}
       <Section eyebrow="Scenarios" title="How it holds up" note="Each row is a full Monte Carlo run on this company's twin. Choose a row to explore it in the stress lab.">
         <div className="table-wrap">
           <table>
@@ -157,7 +157,7 @@ export function TwinView({ c, meta, index, onStress, onMachine, onOpen, onRewind
         </Section>
       )}
 
-      {/* ---------- history and baseline forecast ---------- */}
+      {/* history and baseline forecast */}
       <Section eyebrow="Baseline" title="Four years reported, three simulated" right={<FanLegend layers={[{ label: "Simulated", color: "var(--s1)" }]} />}>
         <div className="cols-3">
           {([
@@ -176,7 +176,7 @@ export function TwinView({ c, meta, index, onStress, onMachine, onOpen, onRewind
         </div>
       </Section>
 
-      {/* ---------- model card ---------- */}
+      {/* model card */}
       <Section eyebrow="Model card" title="What the twin learned from the filings"
         right={<span className="muted" style={{ display: "inline-flex", gap: 14 }}>
           <a href={c.edgar_url} target="_blank" rel="noreferrer">EDGAR filings <IconExternal /></a>

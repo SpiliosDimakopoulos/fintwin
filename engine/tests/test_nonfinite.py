@@ -1,4 +1,4 @@
-"""12-11-2026: quarters booked as 0 revenue gave a zero seasonal factor; v3 (MM-F3 divides by it) wrote None health and
+"""Quarters booked as 0 revenue gave a zero seasonal factor; v3 (MM-F3 divides by it) wrote None health and
 forecast quantiles into shards, the stats dropped those units silently and calibration crashed on one NaN quantile."""
 
 from __future__ import annotations
@@ -102,7 +102,7 @@ def test_tertiles_of_an_all_missing_column_are_missing_not_an_error():
 @pytest.mark.parametrize("name", ["v2-pre", "v2-rev", "v3"])
 def test_one_zero_revenue_quarter_in_the_window_is_an_error(macro, name):  # noqa: F811
     # one zero quarter leaves every seasonal factor > 0, so the factor check alone
-    # passed and v2 / v3 forecast from a broken base (12-11 review: 33 firms in v3)
+    # passed and v2 / v3 forecast from a broken base (33 firms in v3)
     c = synthetic_company()
     c.quarters.loc[c.quarters.index[-3], "revenue"] = 0.0
     with spec.using(name, None), pytest.raises(ValueError, match="zero revenue"):
@@ -147,7 +147,7 @@ def test_research_runs_refuse_an_unset_spec(monkeypatch):
 
 
 def test_leading_and_old_zero_revenue_quarters_do_not_drop_the_firm(macro):  # noqa: F811
-    # round 2: genuine zero-revenue (pre-revenue biotech) quarters dropped firms for years
+    # genuine zero-revenue (pre-revenue biotech) quarters dropped firms for years
     c = synthetic_company()
     q = c.quarters
     q.loc[q.index[:6], "revenue"] = 0.0  # a pre-revenue start
@@ -158,7 +158,7 @@ def test_leading_and_old_zero_revenue_quarters_do_not_drop_the_firm(macro):  # n
 
 
 def test_an_old_zero_quarter_does_not_shrink_a_seasonal_factor(macro):  # noqa: F811
-    # round 3: Karyopharm 2021 had zeros older than eight quarters; one season's factor fell to 0.04 and the base
+    # Karyopharm 2021 had zeros older than eight quarters; one season's factor fell to 0.04 and the base
     # revenue came out 24x too high. A zero is not a seasonal observation.
     c = synthetic_company(season_amp=0.0)
     q = c.quarters

@@ -1,4 +1,4 @@
-"""WP7: the per-stage shard audit stops a stage on the faults of the 12-11-2026 review."""
+"""The per-stage shard audit stops a stage on faulty shards."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def test_a_dead_run_is_red(tmp_path):
 
 
 def test_one_recorded_failure_in_a_small_run_is_not_fatal(tmp_path):
-    # round 3: the probe's 12 known-bad firms; a 1% share without a floor made one unit RED
+    # the probe's 12 known-bad firms; a 1% share without a floor made one unit RED
     full = [_shard(f"T{i}") for i in range(12)]
     failed = {"ticker": "T0", "errors": {"2018-02-15": "ValueError: zero revenue in the last eight quarters"}}
     assert _run(tmp_path, {"v2-pre": full, "v3": [failed, *full[1:]]}) == 0  # a bare-origin key counts as recorded

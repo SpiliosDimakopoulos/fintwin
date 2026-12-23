@@ -38,7 +38,7 @@ PRIORS = {
 }
 
 
-# ---------------------------------------------------------------- frame of everything this module needs
+# frame of everything this module needs
 def frame(panel: pd.DataFrame) -> pd.DataFrame:
     recs = []
     for r in panel.itertuples():
@@ -117,7 +117,7 @@ def _mae(x: np.ndarray, y: np.ndarray) -> float:
     return float(np.median(np.abs(x[m] - y[m]))) if m.any() else np.nan
 
 
-# ---------------------------------------------------------------- 1.1 revised specification
+# 1.1 revised specification
 def revised_spec(df: pd.DataFrame, firms: np.ndarray, b: int) -> dict:
     """For each test year choose the prior with the lowest median error on earlier years (globally, and within each
     industry with at least 300 earlier firm-years); evaluate on the test year only."""
@@ -167,7 +167,7 @@ def revised_spec(df: pd.DataFrame, firms: np.ndarray, b: int) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- 1.2 over-reaction
+# 1.2 over-reaction
 def overreaction(df: pd.DataFrame) -> dict:
     """Slope of each 8-quarter total (pp of trailing revenue) on the revenue change, twin and reality (OLS, winsorized)."""
     out: dict = {}
@@ -188,7 +188,7 @@ def overreaction(df: pd.DataFrame) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- 1.3 cash forecasts
+# 1.3 cash forecasts
 def cash_hybrid(fc: pd.DataFrame) -> dict:
     from ..backtest.scoring import crps_gaussian
 
@@ -334,7 +334,7 @@ def density_combos(g: pd.DataFrame, oy: np.ndarray, m: int = 50, b: int = 300) -
     return out
 
 
-# ---------------------------------------------------------------- 3 calibration
+# 3 calibration
 def calibration(fc: pd.DataFrame, panel: pd.DataFrame) -> dict:
     """Adaptive conformal inference (Gibbs and Candes 2021) on normalized errors in the order targets were reported,
     and group-conditional rescaling with factors learned only from already-reported errors."""
@@ -402,7 +402,7 @@ def calibration(fc: pd.DataFrame, panel: pd.DataFrame) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- 4.2 timing, 4.3 thresholds
+# 4.2 timing, 4.3 thresholds
 def harrell_c(risk: np.ndarray, time: np.ndarray, event: np.ndarray) -> float:
     """Concordance of a risk score with time to event (higher risk, earlier event); ties in risk count one half."""
     m = np.isfinite(risk) & np.isfinite(time)
@@ -438,7 +438,6 @@ def timing(df: pd.DataFrame, firms: np.ndarray, b: int) -> dict:
         }
         res: dict = {k: harrell_c(v, time, event) for k, v in risks.items()}
         # the paired difference on the firm-years where both risks exist, point estimate and bootstrap alike
-        # (revision 2 compared C-indices of different samples and bootstrapped a random 6000-row subsample)
         both = np.isfinite(risks["twin"]) & np.isfinite(risks["no_loops"])
         cols = [risks["twin"][both], risks["no_loops"][both], time[both], event[both].astype(float)]
 
@@ -486,7 +485,7 @@ def thresholds(df: pd.DataFrame) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- 4.4 other downturns
+# 4.4 other downturns
 def episodes(panel: pd.DataFrame, b: int) -> dict:
     """The 2020 exposure design applied to the 2015-16 commodity bust and the 2022 rate shock: each firm gets the
     leave-one-out median realized revenue shock of its industry, the twin is read at that depth."""
@@ -544,7 +543,7 @@ def episodes(panel: pd.DataFrame, b: int) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- 4.5 FCF mechanism
+# 4.5 FCF mechanism
 def _combo(
     b_: np.ndarray, adj: np.ndarray, real: np.ndarray, yrs: np.ndarray, lo: float | None, hi: float | None
 ) -> np.ndarray:
@@ -613,7 +612,7 @@ def fcf_mechanism(df: pd.DataFrame) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- 4.6 two-way bootstrap, Holm
+# 4.6 two-way bootstrap, Holm
 def boot_two_way(
     stat, cols: list[np.ndarray], firms: np.ndarray, years: np.ndarray, b: int = 300, seed: int | None = None
 ) -> np.ndarray:
@@ -650,7 +649,7 @@ def robustness_stats(tdf: pd.DataFrame, b: int) -> dict:
     return {"incr_twin_vs_16q": S.rho(t1 - n3, real - n3), "ci_two_way": S.ci(d)}
 
 
-# ---------------------------------------------------------------- 4.7 small firms
+# 4.7 small firms
 def small_firms(panel_all: pd.DataFrame, b: int) -> dict:
     lr = panel_all["log_rev"].astype(float)
     small = panel_all[(lr >= np.log(10e6)) & (lr < np.log(50e6))].reset_index(drop=True)
@@ -669,7 +668,7 @@ def small_firms(panel_all: pd.DataFrame, b: int) -> dict:
     }
 
 
-# ---------------------------------------------------------------- verdicts
+# verdicts
 def verdicts(res: dict) -> dict:
     out: dict = {}
     bp = res.get("bankruptcy_panel", {}).get("all", {}).get("predictors", {})
@@ -717,7 +716,7 @@ def examples(panel: pd.DataFrame) -> dict:
 
 
 def census_check() -> dict:
-    """How many of the first version's 35 Chapter 11 filers of 2020 the 8-K census finds, and repeat filings."""
+    """How many of the 35 Chapter 11 filers of 2020 in bankruptcies_2020.csv the 8-K census finds, and repeat filings."""
     u = pd.read_csv(S.DATA / "universe_edgar.csv", dtype={"bankruptcy_8k": str})
     b = pd.read_csv(S.DATA / "bankruptcies_2020.csv")
     dates = dict(zip(u["cik"].astype(int), u["bankruptcy_8k"], strict=True))

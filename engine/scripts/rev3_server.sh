@@ -42,7 +42,7 @@ pack() {  # pack what exists of .cache/{research,sobol} into out/results_<stage>
   if [ "$rc" -le 1 ]; then mv -f "$part" "out/results_${STAGE}.tgz"; else rm -f "$part"; return 1; fi
 }
 # Every 20 minutes too: a job stopped at the cost cap (or a server that dies) still leaves a recent archive for the
-# partial pull; before 12-11-2026 the archive existed only after the EXIT trap, so a capped stage lost everything.
+# partial pull.
 ( while sleep "${PACK_EVERY:-1200}"; do pack || true; done ) &
 PACKER=$!
 pack_results() {  # on every exit, success or not: what exists so far goes back with the pull
@@ -63,8 +63,8 @@ DRY_RUNS=(v2-pre_s300_c2015.2020.2022 v2-pre+F5_s300_c2015.2020.2022 v2-pre+F5+F
 CONFIRM="v2-pre,v3,v2-rev"
 LADDER_SAMPLE="v2-pre,v2-pre+F5,v2-pre+F5+F4,v2-pre+F5+F4+F1,v2-pre+F5+F4+F1+F2,v3"
 
-# The data: restore only when the cache does not match the manifest (a marker file once skipped the restore on a
-# fresh server and every shard failed with FrozenMiss); then the check must pass, or nothing runs.
+# The data: restore only when the cache does not match the manifest (a marker file would say nothing about a
+# fresh server); then the check must pass, or nothing runs.
 if ! py scripts/freeze_snapshot.py verify > out/verify.log 2>&1; then
   tarball=$(py -c "import json; print(json.load(open('snapshot/manifest.json'))['tarball']['name'])")
   stamp "restore snapshot $tarball"
@@ -162,7 +162,7 @@ audit() {  # audit RUN... : every shard of these runs (same tag) before the next
     || { stamp "AUDIT RED for $*: see out/audit_${STAGE}_$1.json"; exit 1; }
   stamp "audit clean: $*"
 }
-# Firms behind the 12-11-2026 findings (zero revenue tags, restated annuals, cash without short investments, diverged
+# Firms with known data problems (zero revenue tags, restated annuals, cash without short investments, diverged
 # v3 paths): the probe runs them in v2-pre and v3 and audits the result, so every fix is checked on real data.
 KNOWN_BAD="766421 818479 47217 10456 20212 1320461 911216 1648365 106040 1109357 935703 5981"
 known_bad() {
@@ -259,8 +259,8 @@ select)
   ;;
 stats)
   stamp "stats"
-  # results of an earlier stats run on this server must not be compared (round 3: a failed stats left an old
-  # v3-wf error file that cross-spec would have used as the confirmatory input)
+  # results of an earlier stats run on this server must not be compared: after a failed stats,
+  # cross-spec would take the old v3-wf error file as the confirmatory input
   rm -f .cache/research/_results/*_cfo_errors.csv .cache/research/_results/cross_spec_*.json
   # every group runs even if an earlier one failed (set -e would stop at the first), and the stage fails at the end
   rc=0
@@ -269,7 +269,7 @@ stats)
   # each `stats` above wrote after its stamp check
   py -m fintwin.research cross-spec v3-wf v2-pre >> out/stats.log 2>&1 || rc=1
   py -m fintwin.research cross-spec v3 v2-pre >> out/stats.log 2>&1 || rc=1
-  # robustness after the pre-specification (WP6): corporate families as the resampling unit, one bankruptcy per
+  # robustness after the pre-specification: corporate families as the resampling unit, one bankruptcy per
   # family and cutoff, on the confirmatory rungs and the confirmatory v3 vs v2-pre test
   py -m fintwin.research families >> out/stats.log 2>&1 || rc=1
   FINTWIN_FAMILIES="$PWD/.cache/research/_results/families.json" stats_runs "$CONFIRM" >> out/stats.log 2>&1 || rc=1

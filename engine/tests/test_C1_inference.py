@@ -1,4 +1,4 @@
-"""Revision 3, workstream C1: multiple comparisons, clustered inference with few clusters, walk-forward combinations
+"""Multiple comparisons, clustered inference with few clusters, walk-forward combinations
 re-estimated inside each resample, bankruptcy cases, seeds. Each test plants a known answer in simulated data."""
 
 import numpy as np
@@ -19,7 +19,7 @@ def _mean_boot(x: np.ndarray, b: int, seed: int) -> tuple[np.ndarray, np.ndarray
     return x.mean(0), counts @ x / len(x)
 
 
-# ---------------------------------------------------------------- E5: Romano-Wolf stepM
+# Romano-Wolf stepM
 def test_stepm_with_identical_hypotheses_equals_the_single_test():
     x = np.random.default_rng(0).normal(0.12, 1, (400, 1))
     theta, star = _mean_boot(np.repeat(x, 5, axis=1), 4000, 1)
@@ -62,7 +62,7 @@ def test_stepm_controls_the_familywise_error_rate():
     assert hits / reps < 0.17  # nominal 0.10, Monte Carlo error about 0.025
 
 
-# ---------------------------------------------------------------- E5: Hansen SPA
+# Hansen SPA
 def test_spa_consistent_p_value_is_not_swamped_by_poor_models():
     g = np.random.default_rng(7)
     n = 500
@@ -81,7 +81,7 @@ def test_spa_does_not_reject_when_no_model_beats_the_benchmark():
     assert S.spa(d, star, 500)["p_consistent"] > 0.2
 
 
-# ---------------------------------------------------------------- E5: model confidence set
+# model confidence set
 def test_mcs_keeps_the_equal_best_and_drops_the_worse():
     g = np.random.default_rng(11)
     loss = g.normal(0, 1, (800, 5)) + np.array([0.0, 0.0, 0.0, 0.5, 0.8])
@@ -99,7 +99,7 @@ def test_mcs_with_identical_models_keeps_all_of_them():
     assert S.mcs(L, star, ["a", "b", "c"])["included"] == ["a", "b", "c"]
 
 
-# ---------------------------------------------------------------- E9, SW-14: few clusters
+# few clusters
 @pytest.mark.slow
 def test_cluster_ols_matches_statsmodels_one_way_and_uses_t_of_g_minus_one():
     import statsmodels.api as sm
@@ -153,7 +153,7 @@ def test_forecast_dm_reports_t_of_g_minus_one():
     assert "dm_p" in res  # the revision-2 statistic is kept
 
 
-# ---------------------------------------------------------------- D8: bankruptcy cases
+# bankruptcy cases
 def test_petitions_chain_from_the_previous_filing_not_the_petition():
     a = pd.Timestamp("2016-01-04")
     raw = [a, a + pd.Timedelta(days=800), a + pd.Timedelta(days=1600)]  # petition, confirmation, emergence
@@ -186,7 +186,7 @@ def test_spans_match_petitions_only():
     assert S._spans([b], raw) == [(b, b)]  # petitions from another source keep a one-day span
 
 
-# ---------------------------------------------------------------- R4: seeds
+# seeds
 def test_bootstrap_does_not_depend_on_call_order():
     x = np.random.default_rng(17).normal(size=200)
     first = S.boot(np.mean, [x], b=50)
@@ -206,7 +206,7 @@ def test_p_centered_is_never_zero():
     assert S.p_two_sided(d) == 0.0 and S.p_centered(0.5, d) == pytest.approx(1 / 101)
 
 
-# ---------------------------------------------------------------- panel for the combination tests
+# panel for the combination tests
 def _panel(
     n_f: int = 120, years=range(2012, 2024), seed: int = 0, info: float = 1.0, nested: bool = False
 ) -> pd.DataFrame:
@@ -249,7 +249,7 @@ def _v2_lambdas(df, var, base, adj, lo, hi):
     return out
 
 
-# ---------------------------------------------------------------- E6: training-only winsorization
+# training-only winsorization
 def test_train_bounds_ignore_test_year_outliers():
     df = _panel()
     real, yrs = df["real_cfo"].to_numpy(float).copy(), df["year"].to_numpy()
@@ -294,7 +294,7 @@ def test_fcf_mechanism_adds_training_bound_results():
     assert "capex_share_of_fcf_gain_train_bounds" in out
 
 
-# ---------------------------------------------------------------- E3: the resampling engine
+# the resampling engine
 def test_engine_point_losses_match_direct_computation():
     df = _panel()
     names = ["N3", "T1", "N3+T1", "N3+N1"]
@@ -369,7 +369,7 @@ def test_lambda_is_re_estimated_in_each_year_block_resample():
     assert np.isfinite(r["boot_mean"]).all()
 
 
-# ---------------------------------------------------------------- E3, E4, E5: the pre-specified family
+# the pre-specified family
 def test_inference_family_spa_mcs_and_gains():
     res = T.inference(_panel(n_f=150), 300)
     fam = res["family"]
@@ -392,7 +392,7 @@ def test_inference_finds_nothing_when_the_twin_knows_nothing():
     assert res["spa"]["cfo_mean_family"]["p_consistent"] > 0.05
 
 
-# ---------------------------------------------------------------- E7: absolute loss
+# absolute loss
 def test_abs_loss_encompassing_detects_information_under_mae():
     df = _panel(n_f=150, nested=True)
     d = df[df["year"] >= 2014]
@@ -413,7 +413,7 @@ def test_abs_loss_encompassing_detects_information_under_mae():
     assert out["lad_levels"]["coef"]["T1"] > 0.3
 
 
-# ---------------------------------------------------------------- SW-12: concordance on a common sample
+# concordance on a common sample
 def _harrell_brute(r, t, e):
     num = den = 0.0
     for i in range(len(t)):
@@ -451,7 +451,7 @@ def test_timing_difference_uses_the_common_sample():
     assert res["twin"] - res["no_loops"] != pytest.approx(want)  # the revision-2 keys: different samples
 
 
-# ---------------------------------------------------------------- E11: density combinations
+# density combinations
 def test_quantile_grid_recovers_a_normal():
     q = norm.ppf(plan2.TAUS)[None, :] * 2.0 + 1.0
     grid = plan2._quantile_grid(q, 50)
@@ -482,7 +482,7 @@ def test_density_combination_learns_weight_on_crps():
     assert out["quantile_avg"]["skill_vs_rw"] >= out["linear_pool"]["skill_vs_rw"] - 0.02
 
 
-# ---------------------------------------------------------------- E1 (C2 request): the specification's point forecast
+# the specification's point forecast
 def _st(e1: bool) -> dict:
     q = [1.0, 2.0, 3.0, 4.0, 1.0, 2.0, 3.0, 4.0]
     return {

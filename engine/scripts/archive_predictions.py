@@ -499,12 +499,9 @@ def archive(
     write_parquet(rows, pq_path)
     write_inputs_zip(data_dir, zip_path)
 
-    try:
-        import pyarrow
+    import pyarrow
 
-        writer = f"pyarrow {pyarrow.__version__}"
-    except ImportError:  # pragma: no cover
-        writer = "unknown"
+    writer = f"pyarrow {pyarrow.__version__}"
     manifest = {
         "week": week,
         "round": round_label(asof),

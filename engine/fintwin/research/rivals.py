@@ -1,5 +1,5 @@
-"""Non-accounting rivals of the twin (a reader, 12-11-2026 reply), exploratory and declared after the
-pre-specification (docs/review_2026-10/RERUN5_PLAN.md, WP6).
+"""Non-accounting rivals of the twin: exploratory, declared after the pre-specification
+(docs/review_2026-10/RERUN5_PLAN.md).
 
 At each cutoff, from the firm's own EDGAR filing record with filing date <= cutoff only:
 - age: years since its first filing of any form (left-censored at the start of EDGAR, ~1993-1996);

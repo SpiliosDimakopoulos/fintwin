@@ -58,7 +58,7 @@ def _t(s: str) -> dt.datetime:
     return dt.datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ")
 
 
-# ---------- pure logic ----------
+# pure logic
 
 
 def seed_threshold(times: list[str]) -> float:
@@ -82,7 +82,7 @@ def evaluate(now: dt.datetime, newest: dict, disabled: list[str], threshold: flo
     return {"ages_days": ages, "problems": problems, "outcome": outcome}
 
 
-# ---------- thin I/O ----------
+# thin I/O
 
 
 def gh(*args: str) -> str:

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { healthStatus, MODEL_LIMIT_NOTE } from "./format";
 
-/* ---------- motion ---------- */
+/* motion */
 
 /** Tween a number toward its new value (250 ms ease-out); respects reduced-motion. */
 export function useTween(value: number, ms = 260) {
@@ -33,7 +33,7 @@ export function rowClick(fn: () => void) {
   };
 }
 
-/* ---------- icons (1.5px strokes, 16px grid) ---------- */
+/* icons (1.5px strokes, 16px grid) */
 const I = ({ d, size = 16 }: { d: ReactNode; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{d}</svg>
 );
@@ -56,7 +56,7 @@ export function Wordmark() {
   );
 }
 
-/* ---------- building blocks ---------- */
+/* building blocks */
 
 export const REPO_URL = "https://github.com/SpiliosDimakopoulos/fintwin";
 export const PAPER_URL = `${REPO_URL}/blob/main/docs/paper/fintwin.pdf`;

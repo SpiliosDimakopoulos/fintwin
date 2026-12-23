@@ -111,7 +111,7 @@ def test_fill_only_keeps_a_stale_file_but_fetches_a_missing_one(served, monkeypa
     assert len(served) == 1
 
 
-# ------------------------------------------------------------------------------------------------ gdp_vintage
+# gdp_vintage
 def _vintage_table(tmp_path, monkeypatch):
     v = pd.DataFrame(
         {"2010Q1": [100.0, 110.0, np.nan], "2010Q2": [101.0, 111.0, 120.0]},
@@ -142,7 +142,7 @@ def test_committed_gdp_vintages_respect_the_publication_date():
     assert fred.gdp_vintage("2009-12-31") is None
 
 
-# ------------------------------------------------------------------------------------------ recession_regime
+# recession_regime
 @pytest.fixture
 def regime_series(monkeypatch):
     """Sixteen quarters from 1947: recessions in quarters 3-4 (two quarters) and 9-11 (three), expansion elsewhere."""

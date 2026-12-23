@@ -1,6 +1,5 @@
 """The resampling unit of the statistics: the firm (ticker) by default, the corporate family in the robustness pass
-(FINTWIN_FAMILIES = path of the CIK -> family JSON written by `python -m fintwin.research families`; WP6, a reader
-Blanco). A leaf module, so every analysis module can use it without import cycles."""
+(FINTWIN_FAMILIES = path of the CIK -> family JSON written by `python -m fintwin.research families`). A leaf module, so every analysis module can use it without import cycles."""
 
 from __future__ import annotations
 
@@ -40,8 +39,7 @@ def dedupe_events(df: pd.DataFrame, cols: list[str], when: str | None) -> tuple[
     """Family pass: one event per family and cutoff (`when`; None: one cutoff). In a family-cutoff where any member
     has an event in any of `cols`, one member stands for the family (the largest by log_rev among those with an
     event, ties by ticker) with the family's labels (the maximum over members per column), and every other member's
-    labels become NaN: neither a second event nor a survivor
-    of a group that failed (round 2: per-column choices could keep different members; siblings stayed survivors).
+    labels become NaN: neither a second event nor a survivor of a group that failed.
     Returns the frame and the number of labels set to NaN per column."""
     cols = [c for c in cols if c in df]
     if not family_pass() or df.empty or "cluster" not in df or not cols:
@@ -56,8 +54,8 @@ def dedupe_events(df: pd.DataFrame, cols: list[str], when: str | None) -> tuple[
             continue
         hit = g[ev[g.index]].assign(_s=size[g.index][ev[g.index]].fillna(-np.inf))
         keep = hit.sort_values(["_s", "ticker"], ascending=[False, True], kind="mergesort").index[0]
-        # the kept row carries the family's labels: an event of any member in any column (round 3: the kept member's
-        # 0 or NaN replaced a sibling's 1, a false survivor)
+        # the kept row carries the family's labels: an event of any member in any column,
+        # or a sibling's 1 would be lost behind the kept member's 0 or NaN
         fam = g[cols].apply(pd.to_numeric, errors="coerce").max(axis=0, skipna=True)
         df.loc[keep, cols] = fam.to_numpy()
         drop += [i for i in g.index if i != keep]

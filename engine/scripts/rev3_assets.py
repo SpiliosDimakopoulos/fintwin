@@ -56,7 +56,7 @@ def table(name, lines):
     (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-# ------------------------------------------------------------------ S1: the confirmatory v3 vs v2-pre test
+# S1: the confirmatory v3 vs v2-pre test
 S1 = X["cross_spec"]["v3-wf_vs_v2-pre"]
 m("SOneMedVthree", fx(S1["median_own"]["v3-wf"]))
 m("SOneMedVtwo", fx(S1["median_own"]["v2-pre"]))
@@ -81,7 +81,7 @@ if S1f:
 S1d = X["cross_spec"]["v3_vs_v2-pre"]
 m("SOneDefStat", fx(S1d["statistic"]))
 
-# ------------------------------------------------------------------ the specifications side by side
+# the specifications side by side
 SPEC = [("v2-pre", "v2-pre (prior 35\\%)"), ("v2-rev", "v2-rev (prior 5\\%)"), ("v3", "v3, default $\\tau$, $\\lambda$"),
         ("v3-wf", "v3, walk-forward $\\tau$, $\\lambda$")]
 sp = X["specs"]
@@ -102,7 +102,7 @@ lines += [r"\bottomrule", r"\end{tabular}"]
 table("rev3_specs", lines)
 m("SpecN", big(sp["v3-wf"]["n"]))
 
-# ------------------------------------------------------------------ the ladder (descriptive, fixed 1,000-firm sample)
+# the ladder (descriptive, fixed 1,000-firm sample)
 LAD = [("v2-pre-legacydata", "v2-pre, legacy data layer"), ("v2-pre", "v2-pre"), ("v2-pre+F5", "+ F5 (consistent CFO residual and tax)"),
        ("v2-pre+F5+F4", "+ F4 (missing D\\&A)"), ("v2-pre+F5+F4+F1", "+ F1 (posterior cost prior, default $\\tau$)"),
        ("v2-pre+F5+F4+F1+F2", "+ F2 (annual operating leverage)"), ("v3", "+ F3 and the rest = v3 (defaults)"),
@@ -124,7 +124,7 @@ m("LadThree", fx(lad["v3"]["mae"]["T1"], 1))
 m("LadLegacy", fx(lad["v2-pre-legacydata"]["mae"]["T1"], 1))
 m("LadLegacyN", big(lad["v2-pre-legacydata"]["n"]))
 
-# ------------------------------------------------------------------ pillar A: family of 16, SPA, MCS
+# pillar A: family of 16, SPA, MCS
 inf = R["transmission"]["panel"]["inference"]
 fam = inf["family"]
 NAME = {"T1": "Simulator", "N3+T1": "16q + simulator", "N3+N1": "16q + 4q", "N3+N5": "16q + regression"}
@@ -196,7 +196,7 @@ ov = R["plan2"]["overreaction"]["cfo"]
 m("ElastRatioExact", fx(ov["ratio"]))
 m("ElastVerdict", "inside" if 0.8 <= ov["ratio"] <= 1.25 else "outside")
 
-# ------------------------------------------------------------------ pillar B1: density
+# pillar B1: density
 D = R["density"]
 lines = [r"\begin{tabular}{llrrrrrr}", r"\toprule",
          r"Outcome & Benchmark & Mean CRPS & Mean CRPS & DM $t$ & $p$ & Years sim. & Verdict \\",
@@ -230,7 +230,7 @@ m("DenBetterGauss", dc["vs_gaussian"]["years_twin_better"])
 m("DenBetterEmp", dc["vs_empirical"]["years_twin_better"])
 m("DenYears", len(dc["test_years"]))
 
-# ------------------------------------------------------------------ pillar B2: liquidity shortfall
+# pillar B2: liquidity shortfall
 L = R["liquidity"]
 lines = [r"\begin{tabular}{lllrrrrrrrr}", r"\toprule",
          r"Label & Horizon & Scenario & Firm-years & Events & \multicolumn{3}{c}{Brier score} & BSS vs & Log score & Sim. \\",
@@ -269,7 +269,7 @@ m("ShortLowBinShare", pct(cur[0]["n"] / c8["twin"]["n"], 0))
 m("ShortLowBinRate", pct(cur[0]["y_mean"]))
 m("ShortExcluded", L["in_bankruptcy_excluded"])
 
-# ------------------------------------------------------------------ pillar B3: credit events (secondary)
+# pillar B3: credit events (secondary)
 C = R["credit_events"]
 LAB = {"ce8": "Credit event (1.03, 2.04, 3.01), 8q", "ce4": "Credit event, 4q", "bk8": "Bankruptcy petition (1.03), 8q",
        "acc8": "Acceleration (2.04), 8q", "delist8": "Delisting notice (3.01), 8q"}
@@ -288,7 +288,7 @@ m("CeEv", big(C["ce8"]["events"]))
 m("BkAucTwin", fx(C["bk8"]["twin"]["auc"]))
 m("BkAucZ", fx(C["bk8"]["altman_z2"]["auc"]))
 
-# ------------------------------------------------------------------ exploratory: non-accounting rivals (declared after the pre-spec)
+# exploratory: non-accounting rivals (declared after the pre-spec)
 E = R["exploratory_rivals"]
 m("RivAucNonacc", fx(E["auc"]["nonacc"]))
 m("RivAucBench", fx(E["auc"]["benchmarks"]))
@@ -300,7 +300,7 @@ m("RivTwinBeyondHi", fx(E["comparisons"]["twin_beyond_benchmarks_nonacc"]["ci"][
 m("RivEv", big(E["events"]))
 m("RivN", big(E["n_test"]))
 
-# ------------------------------------------------------------------ walk-forward choices of tau and lambda (v3-wf)
+# walk-forward choices of tau and lambda (v3-wf)
 sel = X["selection"]
 taus = [v for v in sel["tau"].values()]
 m("SelYears", f"{min(sel['tau'])}--{max(sel['tau'])}")
@@ -310,12 +310,12 @@ lams = list(sel["lambda"].values())
 m("SelLamMin", fx(min(lams), 1))
 m("SelLamMax", fx(max(lams), 1))
 
-# ------------------------------------------------------------------ provenance
+# provenance
 pr = R["provenance"]
 m("SnapDigest", pr["snapshot_digest"][:16])
 m("LockDigest", pr["uv_lock_sha256"][:12])
 
-# ------------------------------------------------------------------ added after the referee round
+# tails of the CFO errors
 # the tails of the CFO errors and the cases that drive S1's mean difference
 TL = X["tails"]
 for key, tag in (("v2-pre", "Vtwopre"), ("v3", "Vthreedef"), ("v3-wf", "Vthree")):
@@ -392,7 +392,7 @@ pc = R["provenance_code"]
 m("ShardDigest", pc["shard_digest"][:12])
 m("AnalysisDigest", pc["analysis_digest"][:12])
 
-# ------------------------------------------------------------------ the two pillars for the dashboard's evidence page
+# the two pillars for the dashboard's evidence page
 web = {
     "spec": pr["spec"], "snapshot_digest": pr["snapshot_digest"],
     "s1": {"median_v3": S1["median_own"]["v3-wf"], "median_v2_pre": S1["median_own"]["v2-pre"], "ci": S1["decision"]["ci"],

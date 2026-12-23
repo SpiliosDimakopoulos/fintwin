@@ -87,10 +87,7 @@ def _numbers(text: str) -> list[float]:
     out = []
     for m in NUM.findall(text):
         neg = m.startswith("-")
-        try:
-            v = float(m.replace("$", "").replace(",", "").lstrip("-"))
-        except ValueError:
-            continue
+        v = float(m.replace("$", "").replace(",", "").lstrip("-"))
         out.append(-v if neg else v)
     return out
 

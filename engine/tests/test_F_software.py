@@ -62,7 +62,7 @@ def test_diff_skips_null_health_and_null_p_breach():
     assert w["movers"][0]["drivers"] == []  # all components unchanged, and the null "liq" is skipped
 
 
-# SW-5: index from this run's universe only
+# index from this run's universe only
 def test_build_index_excludes_failed_and_orphans(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "DATA", tmp_path / "data")
     monkeypatch.setattr(pipeline, "CACHE", tmp_path / "cache")
@@ -92,7 +92,7 @@ def test_index_entry_has_one_schema():
     assert set(e) == {"name", "sector", "gics", "showcase", "last_quarter", "matrix", "components"}
 
 
-# SW-11: memo number check and the notes/memo path collision
+# memo number check and the notes/memo path collision
 def test_unicode_minus_keeps_sign():
     assert memo._numbers("loss of −$3.0B and $2.5B") == [-3.0, 2.5]
     assert memo.unverified_numbers({"s": "a drop of -$300M"}, {"x": "−$300M"}) == []
@@ -122,7 +122,7 @@ def test_notes_build_does_not_overwrite_llm_memo(tmp_path, monkeypatch):
     assert json.loads((tmp_path / "memos" / "BBB.json").read_text())["generated_by"].startswith(notes.RULE_BASED)
 
 
-# SW-16: only an unknown ticker is a 404
+# only an unknown ticker is a 404
 def _failing(monkeypatch, exc):
     monkeypatch.setattr(api, "macro_quarterly", lambda: None)
     api._BUILD_CACHE.clear()

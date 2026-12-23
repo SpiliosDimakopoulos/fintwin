@@ -1,9 +1,9 @@
-"""Calibration of the twin's predictive distributions, unconditionally and where it matters (reviewer point 9).
+"""Calibration of the twin's predictive distributions, unconditionally and where it matters.
 
 Online conformal rescaling: the interval for a forecast made at origin O is widened by the 90% quantile of past
 normalized errors, using only forecasts whose target quarter had been *reported* by O: its actual first filing date,
-or quarter end + 90 days (`REPORT_LAG`) where that date is unknown. The first version used every forecast from
-earlier origins, which can include quarters reported after O.
+or quarter end + 90 days (`REPORT_LAG`) where that date is unknown. An earlier origin alone is not
+enough: its target quarter may have been reported after O.
 
 Also here: PIT histograms, interval scores and conditional-coverage tests, an asymmetric conformal interval
 (the symmetric one cannot correct skew), the density test of the 8-quarter totals against Gaussian and empirical
@@ -214,7 +214,7 @@ def section(fc: pd.DataFrame, panel: pd.DataFrame) -> dict:
     return out
 
 
-# ---------------------------------------------------------------- DM by horizon
+# DM by horizon
 def dm_by_horizon(fc: pd.DataFrame, a: str = "crps_twin", refs: tuple[str, ...] = ("crps_rw", "crps_rw_emp")) -> dict:
     """Mean CRPS difference (a - ref) and a firm-clustered DM statistic per variable and horizon, not pooled."""
     out: dict = {}
@@ -235,7 +235,7 @@ def dm_by_horizon(fc: pd.DataFrame, a: str = "crps_twin", refs: tuple[str, ...] 
     return out
 
 
-# ---------------------------------------------------------------- density of the 8-quarter totals
+# density of the 8-quarter totals
 DENSITY_LAG = 3  # training years <= Y-3, the walk-forward rule of revision 2 (all eight outcome quarters reported)
 MIN_TRAIN = 300
 
