@@ -2,14 +2,12 @@
 
 ## 1. Data pipeline (`engine/fintwin/data`)
 
-**Source.** The SEC EDGAR XBRL `companyfacts` endpoint provides every number a company has tagged in its 10-K/10-Q filings. Requests carry a declared User-Agent, stay under 10 requests/s and are cached on disk. Interest rates come from FRED's public CSV endpoint (DGS3MO, DGS10, BAA10Y).
+The SEC EDGAR XBRL `companyfacts` endpoint provides every number a company has tagged in its 10-K/10-Q filings. Requests carry a declared User-Agent, stay under 10 requests/s and are cached on disk. Interest rates come from FRED's public CSV endpoint (DGS3MO, DGS10, BAA10Y).
 
-**Four data problems and how each is handled.**
-
-1. **Tag drift.** Companies switch tags over time (e.g. `SalesRevenueNet` became `RevenueFromContractWithCustomerExcludingAssessedTax` after ASC 606). Each field has an ordered list of fallback tags, merged period by period. Debt is assembled from current, noncurrent, commercial-paper and short-term components. Operating income is rebuilt as pre-tax income + interest for filers that never tag it.
-2. **Year-to-date reporting.** 10-Q cash-flow facts are cumulative, and Q4 exists only inside the 10-K annual figure. Facts that share a start date are differenced (H1 − Q1, 9M − H1, FY − 9M) to recover discrete quarters. 52/53-week fiscal calendars are snapped onto a common quarter spine within ±12 days.
-3. **Impairments.** Non-cash goodwill, intangible and long-lived asset write-downs are added back to operating income ("adjusted EBIT"), taking the largest of the overlapping tag measurements per quarter. Without it, one write-down (Kraft Heinz: $9B in a quarter) sends trailing coverage negative and the synthetic rating to D.
-4. **Look-ahead bias.** `load_company(ticker, asof=date)` keeps only facts *filed* on or before `date`, and the latest such filing wins. This reproduces the information set an analyst actually had, so later restatements can't leak into a backtest.
+- Tag drift: companies switch tags over time (e.g. `SalesRevenueNet` became `RevenueFromContractWithCustomerExcludingAssessedTax` after ASC 606). Each field has an ordered list of fallback tags, merged period by period. Debt is assembled from current, noncurrent, commercial-paper and short-term components. Operating income is rebuilt as pre-tax income + interest for filers that never tag it.
+- Year-to-date reporting: 10-Q cash-flow facts are cumulative, and Q4 exists only inside the 10-K annual figure. Facts that share a start date are differenced (H1 − Q1, 9M − H1, FY − 9M) to recover discrete quarters. 52/53-week fiscal calendars are snapped onto a common quarter spine within ±12 days.
+- Impairments: non-cash goodwill, intangible and long-lived asset write-downs are added back to operating income ("adjusted EBIT"), taking the largest of the overlapping tag measurements per quarter. Without it, one write-down (Kraft Heinz: $9B in a quarter) sends trailing coverage negative and the synthetic rating to D.
+- Look-ahead bias: `load_company(ticker, asof=date)` keeps only facts *filed* on or before `date`, and the latest such filing wins. Later restatements can't leak into a backtest.
 
 Every value keeps its accession number, and the dashboard links to the filing.
 
@@ -17,7 +15,7 @@ Every value keeps its accession number, and the dashboard links to the filing.
 
 Quarterly time step, 12-quarter horizon, vectorized across Monte Carlo paths.
 
-**Stocks:** cash, receivables, inventory, payables, customer deposits / deferred revenue, net PP&E, term debt, revolver, equity, and other net assets.
+**Stocks:** cash, receivables, inventory, payables, customer deposits / deferred revenue, net PP&E, term debt, revolver and equity. A residual "other net assets" item balances the opening sheet.
 
 **Flows and rules (per path, per quarter):**
 
@@ -50,7 +48,7 @@ Quarterly time step, 12-quarter horizon, vectorized across Monte Carlo paths.
 | μ | median deseasonalized log-growth over 12 quarters, shrunk 50% toward 1.2%/q (no extrapolation of hyper-growth) |
 | φ, σ_g | AR(1) on 32 quarters; σ from the MAD of residuals, so crises go into the tails instead of inflating σ |
 | Tail df | Student-t MLE on standardized residuals, clipped to [3, 30] |
-| F, v | penalized least squares of cash operating costs on revenue, shrunk toward a 35% fixed-cost share when revenue hasn't varied enough to identify the slope |
+| F, v | penalized least squares of cash operating costs on revenue, shrunk toward a 5% fixed-cost share when revenue hasn't varied enough to identify the slope |
 | DSO/DIO/DPO/deposit days | last 4 quarters |
 | Coupon | interest expense / debt, last reported quarters |
 | Rollover share | 1 + Δdebt(8q) / (2 × next-year maturities), clipped to [0, 1] |
@@ -59,11 +57,11 @@ Quarterly time step, 12-quarter horizon, vectorized across Monte Carlo paths.
 | Financing noise | MAD of quarterly % debt changes |
 | Short rate | Vasicek AR(1) on quarterly 3M T-bill since 2000 |
 
-Every parameter's provenance is exported and shown in the dashboard. Assumptions are labelled as such.
+Every parameter's provenance is exported and shown in the dashboard.
 
 ## 4. Monte Carlo and outputs
 
-Shocks are drawn as [N, T, 5] standardized arrays (demand, margin, rate, financing, and a regime uniform). Demand and margin are correlated and share a chi-square mixing variable (Student-t), rescaled to unit variance. The core model is deterministic given the shocks, which is what makes cross-language parity testable.
+Shocks are drawn as [N, T, 5] standardized arrays (demand, margin, rate, financing, and a regime uniform). Demand and margin are correlated and share a chi-square mixing variable (Student-t), rescaled to unit variance. The core model is deterministic given the shocks, so the two engines can be compared run by run.
 
 **Health score (0–100)** is a weighted composite:
 
@@ -74,7 +72,7 @@ Shocks are drawn as [N, T, 5] standardized arrays (demand, margin, rate, financi
 | 20% | Net debt / EBITDA | 0× = 100, 6× = 0 |
 | 20% | Altman Z'' (book version) | 1.1 → 2.6 maps to 0 → 100 |
 
-A path that has breached is capped at 25. The headline score is the median over paths of each path's average.
+Coverage and leverage are scored against the norms of the company's sector. A path that has breached is capped at 25. The headline score is the median over paths of each path's average.
 
 **Liquidity breach** means cash < 0 after the revolver, accessible debt markets and (if enabled) equity.
 
@@ -82,4 +80,4 @@ A path that has breached is capped at 25. The headline score is the median over 
 
 ## 5. Two engines
 
-The Python engine runs calibration, backtests and exports. `web/src/engine/model.ts` is a port that follows the Python step by step, running in a Web Worker. `web/src/engine/model.test.ts` loads golden runs exported from Python (parameters, scenario, levers and the exact shocks) and requires ≤ 1e-6 relative agreement on 11 output series across 4 companies and scenarios.
+The Python engine runs calibration, backtests and exports. `web/src/engine/model.ts` is a port that follows the Python step by step, running in a Web Worker. `web/src/engine/model.test.ts` loads golden runs exported from Python (parameters, scenario, levers and the exact shocks) and requires ≤ 1e-6 relative agreement on every output series.

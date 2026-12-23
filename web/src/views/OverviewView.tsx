@@ -76,7 +76,7 @@ export function OverviewView({ index, onOpen, onGo, onStress }: { index: Index; 
         </div>
       )}
       {cal && xs && (
-        <p className="muted" style={{ maxWidth: 820, margin: "10px 0 8px" }}>In plain terms: ρ near 1 would mean the twin ranked the
+        <p className="muted" style={{ maxWidth: 820, margin: "10px 0 8px" }}>ρ near 1 would mean the twin ranked the
           companies in the order their cash actually held up; a positive accuracy figure means the forecasts beat simply repeating
           last year's pattern; and a calibrated 90% range should contain the real outcome about 9 times in 10.</p>
       )}
@@ -96,14 +96,11 @@ export function OverviewView({ index, onOpen, onGo, onStress }: { index: Index; 
                 generic shock: revenue down 70% for three quarters, debt markets shut for two.</p>
               <p>The research paper finds that this ranking is mostly persistence. A company's trailing free-cash-flow margin
                 ranks the same outcome better, and measured against each company's own pre-2020 run-rate, no balance-sheet model,
-                this one included, saw who the shock would hit. The picture below is an illustration, not evidence of foresight.</p>
+                this one included, saw who the shock would hit.</p>
               <p>In this dashboard sample, <b>{pct(buckets.fragileSevere)}</b> of the twin's most fragile two-fifths suffered a
                 severe cash burn (worse than 10% of a year's revenue), against <b>{pct(buckets.robustSevere)}</b> of the most
                 robust two-fifths. The cruise lines and Boeing sit in the bottom-left corner. Walmart is the visible miss, fragile
                 to a demand collapse it never suffered.</p>
-              <p>What the twin does carry is statistical information about cash flow that is not in a simple margin rule, given the
-                revenue that actually happened. The paper finds that this information does not improve out-of-sample forecasts
-                by itself; see the Evidence page.</p>
               <p className="muted">Spearman ρ = {fixed(xs.spearman, 2)}, 95% bootstrap interval {fixed(xs.ci95[0], 2)}–{fixed(xs.ci95[1], 2)}.
                 {" "}<ExtLink href={PAPER_URL}>Read the paper</ExtLink>.</p>
             </div>

@@ -1,7 +1,7 @@
 # Reproducing the paper
 
-Everything in the paper's evaluation is generated: `docs/paper/research.json` (the statistics) -> `scripts/research_assets.py`
-and `scripts/paper_assets.py` (tables, figures, number macros) -> LaTeX. There are three levels, from cheap to expensive.
+Everything in the paper's evaluation is generated: `docs/paper/research.json` (the statistics) -> `engine/scripts/research_assets.py`
+and `engine/scripts/paper_assets.py` (tables, figures, number macros) -> LaTeX. There are three levels, from cheap to expensive.
 
 | Level | What it checks | Needs | Time |
 |---|---|---|---|
@@ -9,7 +9,7 @@ and `scripts/paper_assets.py` (tables, figures, number macros) -> LaTeX. There a
 | 2. Statistics from shards | `research.json` recomputes from the per-company outputs | the shard outputs (release asset) | an hour or so |
 | 3. Everything | per-company simulations and all statistics from the frozen raw data | the data snapshot, an 8-vCPU machine | days of CPU, about a day on 8 vCPU |
 
-Level 3 is heavy by design (5,220 firms, many simulation paths). Run it on an 8-vCPU machine, not a laptop.
+Level 3 is heavy by design (5,309 firms, many simulation paths). Run it on an 8-vCPU machine, not a laptop.
 
 ## What defines "the paper"
 
@@ -27,7 +27,7 @@ Monday, and Dependabot bumps libraries there. Neither can reach the paper:
 - The research statistics do not read `web/public/data`. They read the frozen snapshot (`FINTWIN_FROZEN=1`: nothing is
   fetched, a missing file is an error) and the committed CSVs in `engine/fintwin/data`.
 - Do not merge `main` into the revision branch. Take bug fixes by cherry-pick, deliberately.
-- `scripts/paper_assets.py` still reads two dashboard files from `web/public/data` for a few figures; those are
+- `engine/scripts/paper_assets.py` still reads two dashboard files from `web/public/data` for a few figures; those are
   whatever the tag contains, so building from the tag is what makes them stable.
 
 ## Level 1: the paper from the committed numbers
@@ -102,5 +102,4 @@ Do not re-extract after the paper's numbers are final: a new extraction is a new
    stay beyond the 90-day artifact retention.
 3. Commit `docs/paper/research.json` and the regenerated assets.
 4. Tag `paper-<name>` on that commit (annotated). `paper.yml` builds and checks the PDF.
-5. Cut the Zenodo release from the tag, set the version in `CITATION.cff` and `.zenodo.json` (they say `3.0.0-dev`
-   until then), and quote the snapshot digest.
+5. Cut the Zenodo release from the tag, set the version in `CITATION.cff` and `.zenodo.json`, and quote the snapshot digest.

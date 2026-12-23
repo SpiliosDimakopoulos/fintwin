@@ -31,14 +31,12 @@ export function BacktestView({ onOpen, generated }: { onOpen: (t: string) => voi
     <div className="fade-in">
       <Section>
         <div className="eyebrow">Evidence</div>
-        <h1 className="display h-l" style={{ margin: "8px 0 10px" }}>Does the twin know anything?</h1>
+        <h1 className="display h-l" style={{ margin: "8px 0 10px" }}>How well the twin forecasts</h1>
         <p className="lede">The tests below are out of sample: each twin is calibrated only on facts <i>filed</i> before its test date,
-          so later restatements stay invisible. The results are mostly negative for simulation against simple rules. Two caveats:
-          the dashboard backtests use today's rating table (Damodaran, Jan 2026) rather than the table of the test date, and the
-          model's settings were chosen by the authors, with a sensitivity analysis, not fitted to each test outcome.</p>
-        <p className="muted" style={{ maxWidth: 760, fontSize: 13.5, margin: "10px 0 0" }}>Two sets of results appear on this page.
-          <b> Findings 1 and 2</b> come from the research sample ({UNIVERSE_TEXT}, including firms that later disappeared), as
-          reported in the paper's pre-specified and revised specifications. <b>Findings 3 and 4</b> and the February 2020 illustration
+          so later restatements stay invisible. Simulation mostly loses to simple rules. The dashboard backtests use today's
+          rating table (Damodaran, Jan 2026) rather than the table of the test date.</p>
+        <p className="muted" style={{ maxWidth: 760, fontSize: 13.5, margin: "10px 0 0" }}>Findings 1 and 2 come from the research sample ({UNIVERSE_TEXT}, including firms that later disappeared), as
+          reported in the paper's pre-specified and revised specifications. Findings 3 and 4 and the February 2020 illustration
           come from this dashboard's own sample of current S&amp;P 500 companies, run with the live product specification.</p>
         <figure style={{ margin: "24px 0 0" }}>
           <img src={`${import.meta.env.BASE_URL}findings.png`} width={2227} height={838} loading="lazy"
@@ -68,12 +66,9 @@ export function BacktestView({ onOpen, generated }: { onOpen: (t: string) => voi
           labelIds={["CCL", "RCL", "NCLH", "BA", "AAL", "MSFT", "GOOGL", "WMT", "LVS", "EXPE", "WYNN"]} onClick={onOpen} />
         <p className="muted" style={{ marginTop: 10, maxWidth: 760 }}>Every company receives the same generic shock, so this measures structural fragility, not who the
           pandemic actually hit. Walmart is the visible miss: fragile to a demand collapse it never suffered.</p>
-        <p className="muted" style={{ marginTop: 6, maxWidth: 760 }}>This is the dashboard's own sample of today's S&amp;P 500
-          companies, so it inherits survivorship bias; Findings 1 and 2 above come from the survivorship-free research sample.{" "}
-          <ExtLink href={PAPER_URL}>Read the paper</ExtLink>.</p>
+        <p className="muted" style={{ marginTop: 6, maxWidth: 760 }}>The sample is today's S&amp;P 500, so it inherits survivorship bias.</p>
       </Section>
 
-      <SpecStamp generated={generated} />
       <CalibrationFinding cal={cal} />
 
       <CaseExplorer bt={bt} />
@@ -100,7 +95,7 @@ function ResearchFindings({ r }: { r: ResearchSummary }) {
   const gain = (v: "cfo" | "fcf", k: "N3+N5" | "N3+T1") => (1 - c[v][k] / c[v].N3) * 100;
   return (
     <>
-      <Section eyebrow="Finding 1" title="Given the revenue that happened, the twin alone is the least accurate model">
+      <Section eyebrow="Finding 1" title="Given the revenue that happened, a 16-quarter margin beats the twin">
         <SpecStamp>Research sample. Results shown are from the research export; the paper reports the pre-specified and the revised specification side by side.</SpecStamp>
         <p className="sub" style={{ marginBottom: 20, maxWidth: 760 }}>{r.samples.transmission_firm_years.toLocaleString()} firm-years of
           non-financial filers ({UNIVERSE_TEXT}), 2014–2024. Each model gets the revenue each company actually reported and predicts its operating
@@ -140,7 +135,7 @@ function CalibrationFinding({ cal }: { cal: Calibration }) {
   const c = cal.vars[v];
   const years = Object.keys(c.by_year).sort();
   return (
-    <Section eyebrow="Finding 3" title={`${cal.n_forecasts.toLocaleString()} forecasts: skilful on revenue, honest about uncertainty`}
+    <Section eyebrow="Finding 3" title={`${cal.n_forecasts.toLocaleString()} forecasts: better than naive on revenue, bands too narrow`}
       right={<div className="segmented" role="group" aria-label="Variable">
         <button aria-pressed={v === "revenue"} onClick={() => setV("revenue")}>Revenue</button>
         <button aria-pressed={v === "cash_like"} onClick={() => setV("cash_like")}>Cash</button>
