@@ -82,6 +82,17 @@ print([(t, round(c["matrix"]["base"]["health"])) for t, c in worst])
 
 The engine also installs straight from git: `pip install "git+https://github.com/SpiliosDimakopoulos/fintwin#subdirectory=engine"`.
 
+These files hold the latest figures. For a company as it looked on a past date, use the engine. It keeps only what had been filed by then:
+
+```python
+import os
+os.environ["SEC_USER_AGENT"] = "Your Name you@example.com"  # the SEC asks for a contact
+from fintwin.data.facts import load_company
+
+load_company("GE").quarters.loc["2019-06-30", "revenue"]                     # 23.4bn, restated since
+load_company("GE", asof="2020-03-01").quarters.loc["2019-06-30", "revenue"]  # 28.8bn
+```
+
 ## Run it
 
 ```bash
