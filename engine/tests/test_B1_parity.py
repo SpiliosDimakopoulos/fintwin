@@ -1,4 +1,4 @@
-"""B1: v2-pre / v2-rev reproduce the revision-2 code exactly.
+"""v2-pre / v2-rev reproduce the revision-2 code exactly.
 
 `test_B1_v2_golden.json` was written by `_golden()` below from commit 20b2610 (rev3 before any B1 change); the
 calibrated parameters and Monte Carlo summaries of three synthetic firms must match it bit for bit.

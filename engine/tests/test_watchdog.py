@@ -123,7 +123,7 @@ def test_freshness_stale_and_catch_up():
     assert len(red["problems"]) == 2 and red["catch_up_week"] is None
 
 
-# ---------- S5: honest outcomes, dedupe, confirmed upstream, bound catch-up ----------
+# honest outcomes, dedupe, confirmed upstream, bound catch-up
 
 
 def test_gate_failure_confirmed_only_when_data_aggregate_failed():
@@ -172,7 +172,7 @@ def test_stale_uses_full_timedelta():
     assert any("predictions-*" in p for p in f["problems"])
 
 
-# ---------- S5b: incident classes that learn from their outcomes ----------
+# S5b: incident classes that learn from their outcomes
 
 # one case per INCIDENT_CLASSES row: (signature, conclusion) -> class. A new class = a row there + a case here.
 CLASS_CASES = [

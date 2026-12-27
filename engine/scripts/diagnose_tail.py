@@ -23,8 +23,6 @@ print("last known quarters (revenue, opex-ish):")
 cols = [c for c in ("revenue", "operating_income", "cfo", "da") if c in q]
 print(q[cols].tail(8).round(1).to_string())
 p = E.calibrate(hist, E.macro_quarterly(origin), 12)
-keys = ["fixed_costs", "F", "var_ratio", "v", "fixed_share", "prior_weight", "prior_tau", "lam", "fixed_adjust", "base_rev",
-        "cfo_resid", "tax_rate", "seasonal"]
 for k in sorted(p):
     v = p[k]
     if isinstance(v, (int, float, np.floating)) and any(s in k.lower() for s in ("fix", "var", "prior", "tau", "lam", "base", "resid", "tax", "margin", "cost")):

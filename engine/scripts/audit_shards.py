@@ -1,8 +1,7 @@
-"""Audit the shards of finished runs before the next stage spends hours on them (rerun 5, WP7).
+"""Audit the shards of finished runs before the next stage spends hours on them.
 
-Every bug of the 12-11-2026 review (None health and quantiles from a diverged simulation, revenue booked as 0,
-negative quarters from mixed vintages, units failing in one spec only) was visible in the shards hours before the
-stats stage crashed on it. This script reads every shard of the given runs and fails (exit 1) on a RED finding;
+Reads every shard of the given runs and looks for diverged simulations (None health or quantiles), revenue booked as
+0, negative quarters from mixed vintages and units that fail in one spec only. A RED finding fails the run (exit 1);
 WARN findings are reported only. Outside the fintwin package, so editing it never makes shards stale.
 
   python scripts/audit_shards.py --root .cache/research --runs v2-pre v3 v2-rev --out out/audit_universe.json
@@ -19,12 +18,11 @@ from pathlib import Path
 
 # RED thresholds; anything non-finite or out of range is RED at any count
 MAX_SILENT_DIFF = (0.001, 3)  # firm-years present in another spec of the tag, absent here WITHOUT a recorded error:
-# RED above max(share x union, count) (round 2: a bare share made one unit RED in the small probe / dry runs)
+# RED above max(share x union, count); the count keeps one unit from being RED in a small probe or dry run
 MAX_RECORDED_DIFF_SHARE = 0.01  # firm-years absent here WITH a recorded error (e.g. a diverged v3 path): RED above 1%
 MAX_COMPANY_ERROR_SHARE = 0.10  # shards that failed as a whole (a dead run must not pass green)
-MAX_PANEL_ERROR_SHARE = 0.20  # firm-years with a recorded error among all firm-years tried (round 3)
-MAX_NEG_REVENUE_SHARE = 0.01  # realized revenue < 0: WARN below, RED above (MM-F12 allows some negative quarters)
-# WARN only: negative realized revenue (MM-F12 allows negative quarters; recast annuals leave some, round 2)
+MAX_PANEL_ERROR_SHARE = 0.20  # firm-years with a recorded error among all firm-years tried
+MAX_NEG_REVENUE_SHARE = 0.01  # realized revenue < 0: WARN below, RED above (recast annuals leave some)
 # WARN thresholds
 WARN_CRPS_RATIO = 50.0
 

@@ -1,4 +1,4 @@
-"""Rerun 5, WP5: statistics findings of the 12-11-2026 review, each with the case that showed it."""
+"""Statistics faults, each with the case that shows it."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ def test_holm_family_reads_the_training_limit_combinations():
 
 
 def test_liquidity_frame_drops_firm_years_inside_a_running_chapter_11(tmp_path, monkeypatch):
-    # S3: B2 / B3 read `liquidity_frame`, which rebuilt rows without the D8 exclusion that `stats.main` applies
+    # B2 / B3 read `liquidity_frame`, which rebuilt rows without the D8 exclusion that `stats.main` applies
     import json
 
     from fintwin.research import distress as D
@@ -38,7 +38,7 @@ def test_liquidity_frame_drops_firm_years_inside_a_running_chapter_11(tmp_path, 
 
 
 def test_b2_gives_no_verdict_from_three_cutoff_years():
-    # S2: with three blocks the percentile interval is the min / max of the yearly skills
+    # with three blocks the percentile interval is the min / max of the yearly skills
     import numpy as np
     import pandas as pd
 
@@ -62,7 +62,7 @@ def test_b2_gives_no_verdict_from_three_cutoff_years():
 
 
 def test_walk_forward_candidates_are_scored_on_one_common_set():
-    # S5: a value that fails on the hard firm-years used to be scored on the easy ones only, and won
+    # a value that fails on the hard firm-years would be scored on the easy ones only, and win
     import numpy as np
 
     from fintwin.research import experiments as X
@@ -78,7 +78,7 @@ def test_walk_forward_candidates_are_scored_on_one_common_set():
 
 
 def test_walk_forward_records_a_year_lost_to_a_failing_grid_value():
-    # round 2, N2: with one value failing on most firm-years, the year used to fall back to the defaults silently
+    # with one value failing on most firm-years, the year must not fall back to the defaults silently
     import numpy as np
 
     from fintwin.research import experiments as X

@@ -12,7 +12,7 @@ from fintwin.research import distress as D
 from fintwin.research import experiments as X
 
 
-# ---------------------------------------------------------------- E8
+# E8
 def test_murphy_decomposition_adds_up_and_detects_miscalibration():
     rng = np.random.default_rng(0)
     p = rng.uniform(0, 1, 20000)
@@ -52,7 +52,7 @@ def test_event_scores_on_structural_probs():
     assert out["debt_raise"]["n"] == 0
 
 
-# ---------------------------------------------------------------- M9
+# M9
 def test_credit_events_from_submissions():
     f = pd.DataFrame(
         {
@@ -86,7 +86,7 @@ def test_credit_labels_and_exclusion_window():
     assert all(np.isnan(v) for v in D.credit_labels(None, "2018-02-15").values())
 
 
-# ---------------------------------------------------------------- E12
+# E12
 def _liq_frame(seed: int = 0) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     rows = []
@@ -198,7 +198,7 @@ def test_shortfall_label():
     assert np.isnan(D.shortfall_label(np.nan, 0.2, 0.1))
 
 
-# ---------------------------------------------------------------- E13
+# E13
 def test_interval_score_and_christoffersen():
     assert C.interval_score(np.array([0.0]), np.array([1.0]), np.array([1.5]), 0.1)[0] == pytest.approx(11.0)
     rng = np.random.default_rng(4)
@@ -232,7 +232,7 @@ def test_pit_hist_and_asymmetric_conformal_fixes_skew():
     assert len(h["shares"]) == 10 and h["chi2_p"] > 0.001
 
 
-# ---------------------------------------------------------------- E2
+# E2
 def _density_panel(seed: int = 6) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     rows = []
@@ -269,7 +269,7 @@ def test_dm_two_way_size():
     assert r["p"] > 0.01 and r["firms"] == 300 and r["years"] == 10
 
 
-# ---------------------------------------------------------------- P8
+# P8
 def test_sobol_design_is_scrambled_and_large(monkeypatch):
     from scipy.stats import qmc
 

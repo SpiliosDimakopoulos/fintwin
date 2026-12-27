@@ -22,6 +22,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Sequence
 from typing import Any
 
 WATCHED = ("data", "predictions-archive")  # add a workflow here and in watchdog.yml's workflow_run list
@@ -48,7 +49,7 @@ UNKNOWN_CLASS = ("unknown", "", "alert-only", 0)
 LEARN_MIN, DEMOTE_BELOW, TRUST_FROM = 3, 0.5, 0.8
 
 
-# ---------- pure decisions ----------
+# pure decisions
 
 
 def iso_week(ts: str) -> str:
@@ -114,7 +115,7 @@ def outcome(rows: list[dict], name: str) -> tuple[int, int]:
     return attempts, fixed
 
 
-def upstream_only(row: dict, rows: list[dict] = ()) -> bool:  # type: ignore[assignment]
+def upstream_only(row: dict, rows: Sequence[dict] = ()) -> bool:
     """A skipped archive, or the archive's gate red while the newest data run's aggregate side failed (confirmed from
     the ledger, never assumed from the step name): the data row carries the alert. A gate failure after green data
     (API error, incomplete release) is a real archive failure."""
@@ -126,7 +127,7 @@ def upstream_only(row: dict, rows: list[dict] = ()) -> bool:  # type: ignore[ass
     return False
 
 
-def failed(row: dict, rows: list[dict] = ()) -> bool:  # type: ignore[assignment]
+def failed(row: dict, rows: Sequence[dict] = ()) -> bool:
     return row["conclusion"] != "success" and not upstream_only(row, rows)
 
 
@@ -188,7 +189,7 @@ def failure_title(row: dict) -> str:
     return f"Weekly {row['workflow']} failed, week {row['week']}"
 
 
-def failure_body(row: dict, d: dict, new_signature: bool, rows: list[dict] = ()) -> str:  # type: ignore[assignment]
+def failure_body(row: dict, d: dict, new_signature: bool, rows: Sequence[dict] = ()) -> str:
     action = {
         True: "Έγινε μία αυτόματη επανάληψη· αν ξαναποτύχει, το θέμα μένει ανοιχτό.",
         False: "Καμία αυτόματη επανάληψη: " + d["reason"] + ".",
@@ -259,7 +260,7 @@ def freshness(now: dt.datetime, releases: list[dict], chain_ok: bool, data_runs:
     return out
 
 
-# ---------- thin gh I/O ----------
+# thin gh I/O
 
 
 def gh(*args: str, check: bool = True) -> str:

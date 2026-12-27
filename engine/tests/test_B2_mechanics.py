@@ -27,7 +27,7 @@ def sim(p, knobs=None, n=200, seed=1, **lev):
     return sd_model.simulate(p, build_scenario(knobs or {}, p["horizon"]), eps, {**DEFAULT_LEVERS, **lev})
 
 
-# ------------------------------------------------------------------------------------------- switches (spec.py stub)
+# switches (spec.py stub)
 def test_spec_fallback_semantics(monkeypatch):
     assert not sd_model.active("F11") and not sd_model.active("M1")
     monkeypatch.setenv("FINTWIN_SPEC", "v3")
@@ -42,7 +42,7 @@ def test_lever_overrides_environment(monkeypatch):
     assert "cov_breach" not in sim(bal(), n=20, M1=False)
 
 
-# ------------------------------------------------------------------------------------------------------ MM-F11
+# MM-F11
 DEBT_FREE_LOSS = {"F": 560.0, "debt0": 0.0, "maturities_q": [0.0] * 12, "interest_ttm0": [0.0] * 4}
 
 
@@ -69,7 +69,7 @@ def test_f11_leaves_material_interest_alone():
     assert np.array_equal(effective_icr(icr, 0.1, 1000.0, 1.0), [NET_CASH_ICR, NET_CASH_ICR, 9.0])
 
 
-# ---------------------------------------------------------------------------------------------------------- M1
+# M1
 LEVERED = {"debt0": 5000.0, "cash0": 150.0}  # net debt / EBITDA about 7x, well above the 4.0x covenant
 
 
@@ -106,7 +106,7 @@ def test_m1_revolver_maturity_terms_out_or_repays_and_keeps_identity():
     assert np.abs(out["identity_gap"]).max() < 1e-6
 
 
-# ---------------------------------------------------------------------------------------------------------- M5
+# M5
 def test_m5_reit_distributes_90pct_of_income_even_under_stress():
     p = bal(cash0=90.0, payout_class="reit", div_q=0.0)
     out = sim(p, M5=True)
@@ -125,7 +125,7 @@ def test_m5_utility_keeps_part_of_dividend_and_plain_firm_unchanged():
     assert sd_model.payout_class(3571) == "" and sd_model.payout_class(None) == ""
 
 
-# ---------------------------------------------------------------------------------------------------------- M4
+# M4
 def test_m4_named_presets_are_sourced_and_valid():
     allp = P.all_presets()
     for k, v in PRESETS.items():  # product presets unchanged, now with a source
@@ -163,7 +163,7 @@ def test_reverse_stress_headline():
     assert headline({"x": {"label": "x", "unit": "pp", "p50": None}}).startswith("No single shock")
 
 
-# ---------------------------------------------------------------------------------------------------------- M7
+# M7
 def test_m7_decision_outputs():
     p = bal()
     out = sim(p, {"sales_depth": 0.6, "refi_freeze": 4}, n=400)

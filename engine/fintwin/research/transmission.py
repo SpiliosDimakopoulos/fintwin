@@ -1,11 +1,10 @@
 """The transmission test: given the revenue that actually happened, does the twin know where cash goes?
 
-The first version of this test correlated (twin - margin rule) with (realized - margin rule), with a four-quarter
-margin as the rule. Referees pointed out that any predictor smoother than the rule passes that test, because margins
-mean-revert and the twin's costs come from a 16-quarter regression. This module therefore compares the twin with a
-ladder of simple rules that see the same realized revenue, quarter by quarter:
+Correlating (twin - margin rule) with (realized - margin rule) is not enough: margins mean-revert, so any predictor
+smoother than a four-quarter margin passes, and the twin's costs come from a 16-quarter regression. The twin is
+therefore compared with a ladder of simple rules that see the same realized revenue, quarter by quarter:
 
-    N1  trailing 4-quarter cash-flow margin x revenue (the old rule)
+    N1  trailing 4-quarter cash-flow margin x revenue
     N2  trailing 8-quarter margin                      N3  trailing 16-quarter margin
     N4  4-quarter margin shrunk toward the industry median (weight chosen on earlier years only)
     N5  per-company regression cash = a + b * revenue (operating leverage, no simulation)
@@ -86,7 +85,7 @@ GAINS = (
 )
 
 
-# ---------------------------------------------------------------- frame
+# frame
 def point(st: dict, key: str) -> float:
     """The specification's 8-quarter point forecast of a structural output (`twin_cfo`, `noloops_fcf`, ...).
 
@@ -227,7 +226,7 @@ def add_shrunk(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-# ---------------------------------------------------------------- statistics
+# statistics
 def _wins(x: np.ndarray, lo: float, hi: float) -> np.ndarray:
     return np.clip(x, lo, hi)
 
@@ -420,12 +419,12 @@ def _encompassing_v3(d: pd.DataFrame, var: str, X: pd.DataFrame, lo: float, hi: 
     return out
 
 
-def _lad(d: pd.DataFrame, var: str, use: list[str], yfe: list[str], X: pd.DataFrame, b: int | None = None) -> dict:
+def _lad(d: pd.DataFrame, var: str, use: list[str], yfe: list[str], X: pd.DataFrame) -> dict:
     """Median (LAD) regression of the realized outcome on every forecast in levels (Fair-Shiller form under absolute
-    loss), unwinsorized; standard errors from a firm bootstrap of `b` resamples."""
+    loss), unwinsorized; standard errors from a firm bootstrap of `stats.B_LAD` resamples."""
     import statsmodels.api as sm
 
-    b = S.B_LAD if b is None else b
+    b = S.B_LAD
     y = d[f"real_{var}"].to_numpy(float)
     A = np.column_stack([np.ones(len(d)), d[[f"{k}_{var}" for k in use]].to_numpy(float), X[yfe].to_numpy(float)])
     try:
@@ -546,7 +545,7 @@ def hybrid(df: pd.DataFrame, var: str, firms: np.ndarray, b: int, bounds: str = 
     return out
 
 
-# ---------------------------------------------------------------- resampling engine for the comparison family
+# resampling engine for the comparison family
 # Every loss is a sum over firm x year cells, so a bootstrap resample is a vector of firm counts w (multinomial over
 # firms) and of cutoff-year counts v (multinomial over years); a firm-year's weight is w_f * v_t. The combination
 # weight lambda is re-chosen in every resample from the reweighted training years by one matrix product
@@ -765,7 +764,7 @@ def _gain(L: np.ndarray, a: int, c: int) -> np.ndarray:
         return 1 - L[..., a] / L[..., c]
 
 
-def inference(df: pd.DataFrame, b: int, seed_family: int | None = None, seed_year: int | None = None) -> dict:
+def inference(df: pd.DataFrame, b: int) -> dict:
     """The pre-specified inference of REVISION_PLAN_3 2.1.
 
     family: the 16 comparisons {twin, twin+16q, 16q+4q, regression+16q} x {OCF, FCF} x {median, mean absolute error}
@@ -779,7 +778,7 @@ def inference(df: pd.DataFrame, b: int, seed_family: int | None = None, seed_yea
     """
     from .plan2 import holm
 
-    fy = boot_losses(df, FORECASTERS, b, "firm_year", S.SEEDS["family"][0] if seed_family is None else seed_family)
+    fy = boot_losses(df, FORECASTERS, b, "firm_year", S.SEEDS["family"][0])
     out: dict = {"B": int(b), "scheme_family": "firm_year", "bounds": "train", "family": {}, "spa": {}, "mcs": {}}
     idx = {k: i for i, k in enumerate(FORECASTERS)}
     ib = idx[FAMILY_BENCH]
@@ -821,7 +820,7 @@ def inference(df: pd.DataFrame, b: int, seed_family: int | None = None, seed_yea
             "reject_05": bool(rw["p_adj"][j] <= 0.05),
             "reject_10": bool(rw["p_adj"][j] <= 0.10),
         }
-    out["gains"] = _gains(df, b, fy, S.SEEDS["year_block"][0] if seed_year is None else seed_year)
+    out["gains"] = _gains(df, b, fy, S.SEEDS["year_block"][0])
     return out
 
 

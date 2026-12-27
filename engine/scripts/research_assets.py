@@ -125,7 +125,7 @@ u = (ROOT / "engine" / "fintwin" / "data" / "universe_edgar.csv").read_text(enco
 m("UniverseN", big(len(u) - 1))
 m("UniverseBk", sum(1 for line in u[1:] if line.rstrip().split(",")[-1]))
 
-# ------------------------------------------------------------------ 1. transmission (primary)
+# 1. transmission (primary)
 T = R["transmission"]["panel"]
 m("TrN", big(T["n"]))
 m("TrFirms", big(T["n_firms"]))
@@ -302,7 +302,7 @@ hl = cfo["heterogeneity"]["leverage"]
 m("HetLevHighTwinReg", f2(hl["high"]["T1|N6"]))
 m("HetLevLowTwinReg", f2(hl["low"]["T1|N6"]))
 
-# ------------------------------------------------------------------ 2. liquidity decisions and loops
+# 2. liquidity decisions and loops
 DEC = {"cash_half": "Cash falls below half", "debt_raise": "New borrowing $>$ 5\\% of revenue",
        "div_cut": "Dividend cut by half", "capex_cut": "Capex cut by a quarter"}
 rows, arows = [], []
@@ -336,7 +336,7 @@ m("DecCapexTwin", f2(dc["capex_cut"]["auc"]["twin"]))
 m("DecCapexStatic", f2(dc["capex_cut"]["auc"]["static"]))
 m("DecCapexNoBone", f2(dc["capex_cut"]["auc"]["no_b1"]))
 
-# ------------------------------------------------------------------ 3. sensitivity
+# 3. sensitivity
 SENS = {"baseline": "As specified", "revolver_low": "Credit line 4\\% of revenue (untagged)",
         "revolver_high": "Credit line 15\\% of revenue (untagged)", "fixed_prior_low": "Fixed-cost prior 20\\%",
         "fixed_prior_high": "Fixed-cost prior 50\\%", "prior_weak": "Prior weight 0.5 (data dominate)",
@@ -364,7 +364,7 @@ m("SensBkHi", f2(max(S[k]["auc_bk"] for k in alt)))
 m("SensMaeLow", f1(S["fixed_prior_low"]["median_ae"]))
 m("SensMaeHigh", f1(S["fixed_prior_high"]["median_ae"]))
 
-# ------------------------------------------------------------------ 4. bankruptcies on the census
+# 4. bankruptcies on the census
 BP, B20 = R["bankruptcy_panel"], R["bankruptcy_2020"]
 m("BkPanN", big(BP["all"]["n"]))
 m("BkPanEv", BP["all"]["events"])
@@ -382,7 +382,6 @@ m("BkTwentyN", big(B20["all"]["n"]))
 m("BkTwentyEv", B20["all"]["events"])
 for blk, tag in ((BP["all"], "Pan"), (BP["weak"], "Weak"), (B20["all"], "Twenty"), (B20["weak"], "TwentyWeak")):
     p = blk["predictors"]
-    twin_key = "twin_base" if tag in ("Pan", "Weak") and "twin_base" in p else "twin"
     m(f"Bk{tag}Twin", f2(p["twin"]["auc"]))
     m(f"Bk{tag}Formula", f2(p["formula"]["auc"]))
     m(f"Bk{tag}Altman", f2(p["altman_z2"]["auc"]))
@@ -391,7 +390,6 @@ for blk, tag in ((BP["all"], "Pan"), (BP["weak"], "Weak"), (B20["all"], "Twenty"
     m(f"Bk{tag}Size", f2(p["size"]["auc"]))
     m(f"Bk{tag}FormulaDiff", sgn(p["formula"]["twin_minus"]["diff"], 3))
     m(f"Bk{tag}FormulaP", pv(p["formula"]["twin_minus"]["p"]))
-    del twin_key
 BKNAME = {"twin": "Twin: health score (panel: baseline; 2020: stress)"}
 ORDER_BK = ["twin", "twin_pb", "formula", *CLASSIC, *CASHFLOW]
 rows = []
@@ -410,7 +408,7 @@ table("bankruptcy", [
     f" & All ({BP['all']['events']} events) & Already weak ({BP['weak']['events']}) & All ({B20['all']['events']}) & "
     f"Already weak ({B20['weak']['events']}) \\\\", "\\midrule", *rows, "\\bottomrule", "\\end{tabular}}"])
 
-# ------------------------------------------------------------------ 5. distress panel (other events)
+# 5. distress panel (other events)
 P = R["panel"]
 EV = {"severe_burn": "Severe cash burn", "abnormal_burn": "Severe abnormal burn",
       "coverage_collapse": "Coverage collapse", "dividend_cut": "Dividend cut", "bankruptcy": "Bankruptcy petition"}
@@ -437,7 +435,7 @@ m("PanOosDelta", sgn(sb["out_of_sample"]["delta_twin_beyond_formula"]["diff"], 3
 m("PanAbnTwinAuc", f2(P["abnormal_burn"]["univariate"]["twin"]["auc"]))
 m("PanOosYears", f"{sb['out_of_sample']['test_years'][0]}--{sb['out_of_sample']['test_years'][-1]}")
 
-# ------------------------------------------------------------------ 6. 2020 as one stress episode
+# 6. 2020 as one stress episode
 C, CA, EX = R["covid"], R["covid_abnormal"], R["exposure"]
 rows = []
 for k in ["twin", "twin_base", "formula", *CLASSIC, *CASHFLOW]:
@@ -491,7 +489,7 @@ m("ExpFcfAbnT", f1(_rg["fcf"]["t"]))
 if "formula" in _rg:
     m("ExpFormulaAbnT", f1(_rg["formula"]["t"]))
 
-# ------------------------------------------------------------------ 7. forecasts and calibration
+# 7. forecasts and calibration
 FC, CAL = R["forecasts"], R["calibration"]
 rows = []
 for var, label in (("revenue", "Revenue"), ("cash_like", "Cash and short-term investments")):
@@ -545,7 +543,7 @@ m("CalCashWidthSizeT", f1(cc["width_regression"]["log_rev"]["t"]))
 m("CalCashErrSizeT", f1(cc["error_regression"]["log_rev"]["t"]))
 m("CalRevYearMin", pc(min(v["conf90"] for v in cr["by"]["year"].values())))
 
-# ------------------------------------------------------------------ 8. data audit
+# 8. data audit
 if AUDIT.exists():
     A = json.loads(AUDIT.read_text(encoding="utf-8"))
     m("AudFirmQuarters", big(A["current"]["firm_quarters"]))
@@ -559,7 +557,7 @@ if AUDIT.exists():
     m("AudNoFiling", big(A["current"].get("gaps_no_filing") or 0))
     m("AudUntagged", big(A["current"].get("gaps_filed_untagged") or 0))
 
-# ------------------------------------------------------------------ 9. second round (docs/REVISION_PLAN_2.md)
+# 9. second round (docs/REVISION_PLAN_2.md)
 P2 = R.get("plan2", {})
 if P2:
     rs = P2["revised_spec"]["global"]
@@ -723,7 +721,7 @@ if P2:
     table("holm", ["\\begin{tabular}{lr}", "\\toprule", "Secondary comparison & Holm-adjusted $p$ \\\\", "\\midrule",
                    *rows, "\\bottomrule", "\\end{tabular}"])
 
-# ------------------------------------------------------------------ 10. global sensitivity to the assumptions
+# 10. global sensitivity to the assumptions
 SOB = PAPER / "sobol_assumptions.json"
 if SOB.exists():
     SB = json.loads(SOB.read_text(encoding="utf-8"))
@@ -755,7 +753,7 @@ if SOB.exists():
                                 "Assumption & Range & $S_1$ & $S_T$ [95\\% CI] & $S_1$ & $S_T$ \\\\", "\\midrule", *rows,
                                 "\\bottomrule", "\\end{tabular}}"])
 
-# ------------------------------------------------------------------ figures
+# figures
 by = cfo["by_year"]
 years = sorted(int(y) for y in by)
 fig, ax = plt.subplots(figsize=(7.0, 2.5))
@@ -802,7 +800,7 @@ fig.tight_layout()
 fig.savefig(FIG / "calibration.pdf")
 plt.close(fig)
 
-# ------------------------------------------------------------------ the paper in one picture (README, site)
+# the paper in one picture (README, site)
 SURFACE, TEXT, TEXT2 = "#fcfcfb", "#1f1e1b", "#5c5b55"
 with plt.rc_context({"font.family": "sans-serif", "font.size": 10, "axes.edgecolor": "#c3c2b7",
                      "xtick.color": TEXT2, "ytick.color": TEXT2, "axes.labelcolor": TEXT2}):
@@ -849,7 +847,7 @@ with plt.rc_context({"font.family": "sans-serif", "font.size": 10, "axes.edgecol
     fig.savefig(ROOT / "docs" / "findings.png", dpi=170, facecolor=SURFACE, bbox_inches="tight")
     plt.close(fig)
 
-# ------------------------------------------------------------------ summary for the dashboard's evidence page
+# summary for the dashboard's evidence page
 summary = {
     "samples": {"universe": len(u) - 1, "firm_years": smp["panel_firm_years"], "firms": smp["panel_firms"],
                 "transmission_firm_years": T["n"], "bankruptcies": BP["all"]["events"]},
@@ -868,14 +866,14 @@ summary = {
 }
 (ROOT / "web" / "public" / "data" / "research_summary.json").write_text(json.dumps(summary), encoding="utf-8")
 
-# ------------------------------------------------------------------ plain-text abstract (SSRN, Zenodo) from the LaTeX one
+# plain-text abstract (SSRN, Zenodo) from the LaTeX one
 def plain_abstract() -> str:
     import re
 
     tex = (PAPER / "fintwin.tex").read_text(encoding="utf-8")
     start = tex.index("\\begin{abstract}") + len("\\begin{abstract}")
     body = tex[start: tex.index("\\end{abstract}", start)]
-    body = body.split("\\medskip")[0]  # the second version kept the keywords inside the abstract
+    body = body.split("\\medskip")[0]  # the keywords may sit inside the abstract
     body = body.replace("\\noindent", "").replace("\\twin{}", "FinTwin").replace("\\twin", "FinTwin")
     # the revision-3 macros (rev3_assets.py) are used in the abstract too
     every = dict(macros)

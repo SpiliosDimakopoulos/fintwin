@@ -1,4 +1,4 @@
-"""CR: code-review fixes in the backtests, the research statistics and the calibration's trailing windows."""
+"""Edge cases in the backtests, the research statistics and the calibration's trailing windows."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _flags(q: pd.DataFrame) -> pd.DataFrame:
     return q
 
 
-# ---------------------------------------------------------------- 1: fye_break on the first outcome quarter
+# 1: fye_break on the first outcome quarter
 def test_following_rejects_a_fiscal_year_break_on_the_first_outcome_quarter():
     full = _flags(quarters())
     last = full.index[30]
@@ -57,7 +57,7 @@ def test_usable_prefix_matches_the_following_loop():
     assert k == loop == 3
 
 
-# ---------------------------------------------------------------- 2: one all-NaN forecaster
+# 2: one all-NaN forecaster
 def _boot(loss: np.ndarray, b: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
     g = np.random.default_rng(seed)
     n = len(loss)
@@ -82,7 +82,7 @@ def test_mcs_stepm_spa_survive_an_all_nan_column():
     assert sp["B"] == 800 and sp["p_consistent"] < 0.05  # a and b beat c
 
 
-# ---------------------------------------------------------------- 3: lags on the calendar, not across gap rows
+# 3: lags on the calendar, not across gap rows
 def _gapped(n: int = 40, gap_at: int = 30) -> pd.DataFrame:
     t = np.arange(n)
     q = pd.DataFrame(
@@ -120,7 +120,7 @@ def test_random_walk_baselines_lag_by_calendar_quarter(monkeypatch):
     assert not np.allclose(old, yoy)
 
 
-# ---------------------------------------------------------------- 4, 5: calibration on the revision-3 data layer
+# 4, 5: calibration on the revision-3 data layer
 def _layer(c, gap_back: int):
     q = c.quarters
     q["gap"] = False
@@ -176,7 +176,7 @@ def test_staleness_counts_from_the_last_reported_value(macro):
     assert "inventory" in _cal(c, macro)["_sources"]["stale"]
 
 
-# ---------------------------------------------------------------- 6, 7, 8: attempts, exclusion reasons, one switch
+# 6, 7, 8: attempts, exclusion reasons, one switch
 def test_outcome_stages_count_attempts():
     hist, full = split(quarters(), "2018-02-15")
     fails = X.Failures()

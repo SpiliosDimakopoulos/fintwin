@@ -12,7 +12,7 @@ export function MethodView() {
       <Section>
         <div className="eyebrow">Method</div>
         <h1 className="display h-l" style={{ margin: "8px 0 10px" }}>How the twin is built</h1>
-        <p className="lede">Three layers, each testable on its own. The live dashboard runs the product specification; the
+        <p className="lede">The live dashboard runs the product specification; the
           {" "}<ExtLink href={PAPER_URL}>technical paper</ExtLink> reports the pre-specified and the revised specifications, with the full derivation, calibration estimators and evaluation.</p>
       </Section>
 
@@ -52,7 +52,7 @@ Breach   = Cash_t < 0 after the revolver, available debt markets and (optional) 
         </div>
       </Section>
 
-      <Section eyebrow="Engineering" title="Two engines, one answer">
+      <Section eyebrow="Engineering" title="Python and TypeScript engines">
         <p className="prose">A NumPy reference engine handles calibration, backtests and exports. A line-for-line TypeScript port runs the same
           model in your browser. Golden runs exported from Python, with identical pre-drawn shocks, must match to one part in a million
           on the output series that the parity test compares. The committed golden runs are re-checked when the data pipeline rebuilds them, not on every code change.</p>

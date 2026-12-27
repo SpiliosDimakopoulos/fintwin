@@ -18,7 +18,7 @@ import pandas as pd
 
 from .backtest.batch import UNIVERSE_XL
 from .backtest.walk_forward import CUTOFFS, UNIVERSE, cross_section, forecast_backtest
-from .clean import _clean  # noqa: F401  (moved; kept importable here)
+from .clean import _clean
 from .data.edgar import filing_url, write_atomic
 from .data.facts import contiguous_mask, load_company
 from .data.fred import macro_quarterly

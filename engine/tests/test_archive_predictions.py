@@ -160,7 +160,7 @@ def test_no_fallback_for_12q(tmp_path):
     assert t["p_breach_12q"][i] is None and t["p_breach_8q"][i] is None and t["p_breach_4q"][i] == pytest.approx(0.1)
 
 
-# ---- scorer: ADR-003 section 3 rules ----
+# scorer: ADR-003 section 3 rules
 ASOF = dt.date(2026, 1, 5)
 END = ASOF + dt.timedelta(days=91 * 4)
 

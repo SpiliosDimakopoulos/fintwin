@@ -1,4 +1,4 @@
-"""B2: with every revision-3 switch off, the model is bit-identical to the v2 code (rev3 @ 20b2610).
+"""With every revision-3 switch off, the model is bit-identical to the v2 code (rev3 @ 20b2610).
 
 `_reference_simulate` below is a verbatim copy of `simulate` from engine/fintwin/model/sd_model.py at rev3 before
 workstream B2; only its name changed. Do not edit it.
@@ -180,7 +180,7 @@ def _reference_simulate(p: dict, scn: dict, eps: np.ndarray, levers: dict) -> di
             bb = np.where(stressed, 0.0, bb)
 
         # --- debt: maturities, rollover and new issuance.
-        # R2: market access shrinks as coverage deteriorates (distressed issuers only place part of
+        # market access shrinks as coverage deteriorates (distressed issuers only place part of
         # what they need, at punitive spreads), and closes entirely in a credit freeze ---
         maturing = np.minimum(ladder[t], debt)
         access = (
@@ -312,7 +312,7 @@ def _reference_simulate(p: dict, scn: dict, eps: np.ndarray, levers: dict) -> di
     return out
 
 
-# ---------------------------------------------------------------------------------------------------- the tests
+# the tests
 def _firms():
     """A levered firm, a stressed one that draws its revolver, and a debt-free loss-maker (the MM-F11 case)."""
     return {

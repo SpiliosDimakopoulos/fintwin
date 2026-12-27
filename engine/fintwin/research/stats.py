@@ -36,8 +36,8 @@ B_FAMILY = _env_int("FINTWIN_B_FAMILY", 10_000)
 B_LAD = _env_int("FINTWIN_B_LAD", 199)  # firm bootstrap of the LAD encompassing regression (one fit per resample)
 
 # Every random draw in research/stats, transmission and plan2 starts its own Generator from one of these seeds, so a
-# result does not depend on which statistics were computed before it (the old module-global RNG did). Written to
-# research.json as the seeds table.
+# result does not depend on which statistics were computed before it. Written to research.json as the
+# seeds table.
 from .units import cluster_of, dedupe_events, family_pass, unit  # noqa: E402  (leaf module)
 
 SEEDS = {
@@ -101,7 +101,7 @@ LABELS = {
 }
 
 
-# ---------------------------------------------------------------- helpers
+# helpers
 def auc(score: np.ndarray, y: np.ndarray) -> float:
     m = np.isfinite(score) & np.isfinite(y)
     s, t = score[m], y[m].astype(bool)
@@ -154,7 +154,7 @@ def p_two_sided(x: np.ndarray) -> float:
 def p_centered(est: float, x: np.ndarray) -> float:
     """Bootstrap p-value for H0: statistic = 0 from the recentred distribution, (1 + #{|x* - est| >= |est|}) / (B + 1).
 
-    Never exactly zero, unlike `p_two_sided` (kept for continuity with revision 2)."""
+    Never exactly zero, unlike `p_two_sided`."""
     x = x[np.isfinite(x)]
     if not len(x) or not np.isfinite(est):
         return np.nan
@@ -221,7 +221,7 @@ def resid_on_sector(x: np.ndarray, sector: np.ndarray) -> np.ndarray:
     return (s - s.groupby(sector).transform("mean")).to_numpy()
 
 
-# ---------------------------------------------------------------- multiple comparisons (REVISION_PLAN_3 2.1)
+# multiple comparisons (REVISION_PLAN_3 2.1)
 # All three take a vector of statistics and a (B x K) matrix of the same statistics on bootstrap resamples, so the
 # resampling scheme (firm, year block, firm x year) and the statistic (mean or median loss) are the caller's choice.
 # Standard errors are the bootstrap root-mean-square deviation around the point estimate.
@@ -327,7 +327,7 @@ def mcs(loss: np.ndarray, star: np.ndarray, names: list[str], alpha: float = 0.1
     }
 
 
-# ---------------------------------------------------------------- clustered inference with few clusters
+# clustered inference with few clusters
 def cluster_ols(y: np.ndarray, X: np.ndarray, groups: list[np.ndarray], level: float = 0.95) -> dict:
     """OLS with one- or two-way cluster-robust covariance (Cameron, Gelbach and Miller 2011): V = V_1 + V_2 - V_12,
     each with the G/(G-1) (N-1)/(N-K) correction. Inference uses t(G-1), G the smaller cluster count, because with a
@@ -406,7 +406,7 @@ def two_way_mean(d: np.ndarray, firms: np.ndarray, years: np.ndarray) -> dict:
     }
 
 
-# ---------------------------------------------------------------- loading
+# loading
 def membership() -> dict[str, dict[int, str]]:
     """CIK -> GICS sector for today's S&P 500 sample and the 20 February 2020 constituents; legacy 2020 sample."""
     out: dict[str, dict[int, str]] = {}
@@ -562,8 +562,8 @@ def load(cache: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
         n_bad = 0
         for fr in r.get("forecasts", []):
             q = fr.get("q")
-            # a quantile list with a non-finite value (a diverged simulation in a shard written before the engine
-            # check of 12-11-2026) would turn every conformal factor of its variable into NaN: an error, not a row
+            # a quantile list with a non-finite value (a diverged simulation in an older shard)
+            # would turn every conformal factor of its variable into NaN: an error, not a row
             if isinstance(q, list) and not np.isfinite(np.asarray(q, float)).all():
                 n_bad += 1
                 continue
@@ -586,7 +586,7 @@ def _secondary_pvalues(res: dict) -> dict[str, float]:
     tp = res.get("transmission", {}).get("panel", {})
     for var in ("cfo", "fcf"):
         # pre-spec 2.1: winsorization limits from the training years only (E6); `hybrid` (all-year limits) is the
-        # revision-2 continuity number and never enters the Holm family (12-11-2026 review, S4)
+        # revision-2 continuity number and never enters the Holm family
         h = tp.get(var, {}).get("hybrid_train", {})
         for k in ("N3+T1_vs_N3+N1", "N3+T1_vs_N3+N5", "N3+T1_vs_N3+N6"):
             if k in h:
@@ -610,7 +610,7 @@ def _industry(key: str) -> str:
     return classify(key)[0] or "Unknown"
 
 
-# ---------------------------------------------------------------- COVID cross-section
+# COVID cross-section
 def covid_section(xs: pd.DataFrame, outcome: str = "real_burn") -> dict:
     """outcome: `real_burn` (raw worst cumulative FCF) or `real_abn_burn` (relative to the pre-2020 run-rate).
 
@@ -768,7 +768,7 @@ def covid_section(xs: pd.DataFrame, outcome: str = "real_burn") -> dict:
     return out
 
 
-# ---------------------------------------------------------------- distress panel
+# distress panel
 def _events(p: pd.DataFrame) -> dict[str, np.ndarray]:
     icr0, icrmin = p["y_icr0"].to_numpy(float), p["y_icr_min"].to_numpy(float)
     cov = np.where(icr0 >= 1.5, (icrmin < 1.5).astype(float), np.nan)
@@ -941,7 +941,7 @@ def _clustered_logit(p: pd.DataFrame, y: np.ndarray) -> dict:
         return {"error": f"{type(e).__name__}: {e}"}
 
 
-# ---------------------------------------------------------------- forecast comparison
+# forecast comparison
 def forecast_section(fc: pd.DataFrame) -> dict:
     import statsmodels.api as sm
 
@@ -1073,7 +1073,7 @@ def main(cache: Path, b_family: int | None = None, out: Path | None = None, cfo_
     if n_in_bk and not _data_legacy():
         panel_all = panel_all[~panel_all["in_bankruptcy"].astype(bool)].reset_index(drop=True)
     xs, panel = size_screen(xs), size_screen(panel_all)
-    # family pass (WP6): a group's bankruptcy counts once per family and cutoff
+    # family pass: a group's bankruptcy counts once per family and cutoff
     panel, dedup_panel = dedupe_events(panel, ["y_bk8", "y_bk4"], "year")
     xs, dedup_xs = dedupe_events(xs, ["bk_2020"], None)
     samples = {
@@ -1126,7 +1126,7 @@ def main(cache: Path, b_family: int | None = None, out: Path | None = None, cfo_
     res["density"] = _safe(calibration.density_section, panel)
     liq = _safe(distress.liquidity_frame, cache)
     if isinstance(liq, pd.DataFrame):
-        # family pass: a joint petition or default labels every co-registrant (Hertz Corp / Hertz Global, round 2)
+        # family pass: a joint petition or default labels every co-registrant (Hertz Corp / Hertz Global)
         labels = [c for c in liq if c.startswith(("ce", "y_short", "bk", "acc", "delist"))]
         liq, dedup_liq = dedupe_events(liq, labels, "year")
         res["samples"]["family_events_removed_liquidity"] = dedup_liq
@@ -1140,7 +1140,7 @@ def main(cache: Path, b_family: int | None = None, out: Path | None = None, cfo_
     from . import plan2
 
     res["plan2"] = plan2.section(panel_all, panel, fc, B_PANEL)
-    # exploratory, after the pre-specification (WP6, a reader): non-accounting rivals; firm units only
+    # exploratory, after the pre-specification: non-accounting rivals; firm units only
     if not family_pass():
         from . import rivals
 

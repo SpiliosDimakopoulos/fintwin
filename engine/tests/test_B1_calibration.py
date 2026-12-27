@@ -1,4 +1,4 @@
-"""B1: recovery and behaviour tests for the revision-3 calibration fixes (MM-F*, M2, M3), each behind its switch."""
+"""Recovery and behaviour tests for the revision-3 calibration fixes (MM-F*, M2, M3), each behind its switch."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def twin_cfo_margin(p, rev_level, T=8):
     return float(out["cfo"].sum() / out["revenue"].sum())
 
 
-# ---------------------------------------------------------------- spec switches
+# spec switches
 def test_spec_parsing(monkeypatch):
     monkeypatch.delenv("FINTWIN_SPEC", raising=False)
     monkeypatch.delenv("FINTWIN_FIXES", raising=False)
@@ -57,7 +57,7 @@ def test_spec_parsing(monkeypatch):
     assert [s for s, _ in spec.LADDER] == ["v2-pre", "+F5", "+F4", "+F1", "+F2", "+F3"]
 
 
-# ---------------------------------------------------------------- MM-F1
+# MM-F1
 @pytest.mark.parametrize("prior", [0.05, 0.35, 0.60])
 def test_F1_fully_variable_firm_recovers_zero_fixed_share_whatever_the_prior(macro, prior):
     c = synthetic_company(fixed=0.0, v=0.85, noise=0.002, trend=0.03, season_amp=0.0)
@@ -111,7 +111,7 @@ def test_F1_walk_forward_selection_uses_earlier_years_only():
     assert set(C.TAU_GRID) >= {C.PRIOR_TAU, float("inf")} and C.FIXED_ADJ_LAMBDA in C.LAMBDA_GRID
 
 
-# ---------------------------------------------------------------- MM-F2
+# MM-F2
 def test_F2_seasonal_firm_is_not_read_as_fixed(macro):
     # costs track the trend fully but only 10% of a +-25% seasonal swing (budgeted annually); no fixed costs at all
     c = synthetic_company(fixed=0.0, v=0.8, season_amp=0.25, cost_season=0.1, trend=0.02)
@@ -125,7 +125,7 @@ def test_F2_ttm_requires_consecutive_quarters():
     assert list(out.index) == [pd.Timestamp("2020-12-31")]  # the windows over the missing 2021Q1 are dropped
 
 
-# ---------------------------------------------------------------- MM-F3
+# MM-F3
 def test_F3_partial_adjustment_keys_and_acquirer_flag(macro):
     c = synthetic_company()
     c.quarters["acquisitions"] = 0.0
@@ -137,7 +137,7 @@ def test_F3_partial_adjustment_keys_and_acquirer_flag(macro):
     assert "fixed_adj_f" not in cal(c, macro, "v3", "-F3")
 
 
-# ---------------------------------------------------------------- MM-F4
+# MM-F4
 def test_F4_missing_da_no_longer_double_counts(macro):
     full = synthetic_company(fixed_infl=0.006, seed=4)
     miss = synthetic_company(fixed_infl=0.006, seed=4, da_missing=True)
@@ -162,7 +162,7 @@ def test_F4_zero_filled_or_flagged_da_counts_as_missing(macro):
         assert cal(c, macro, "v3", "F4")["da_imputed_share"] == 1.0
 
 
-# ---------------------------------------------------------------- MM-F5
+# MM-F5
 def test_F5_non_cash_tax_one_off_does_not_move_twin_cfo(macro):
     base = synthetic_company(fixed_infl=0.006, seed=3)
     shock = synthetic_company(fixed_infl=0.006, seed=3)
@@ -190,7 +190,7 @@ def test_F5_twin_nests_the_16_quarter_cfo_margin_at_constant_revenue(macro):
     )
 
 
-# ---------------------------------------------------------------- MM-F6
+# MM-F6
 def test_F6_margin_residuals_and_current_deviation(macro):
     c = synthetic_company(seed=6)
     c.quarters.loc[c.quarters.index[-2:], "operating_income"] -= 0.03 * c.quarters["revenue"].iloc[-2:]
@@ -201,7 +201,7 @@ def test_F6_margin_residuals_and_current_deviation(macro):
     assert cal(s, macro, "v3", "F1,F2,F6")["sigma_m"] < cal(s, macro, "v3", "F1,F2")["sigma_m"]
 
 
-# ---------------------------------------------------------------- MM-F7, MM-F8
+# MM-F7, MM-F8
 def _mad_sd(x):
     return 1.4826 * np.median(np.abs(x - np.median(x)))
 
@@ -235,7 +235,7 @@ def test_F8_independent_mixing_removes_tail_dependence():
     assert tail_dep(a) > 0.1 and abs(tail_dep(b)) < 0.03
 
 
-# ---------------------------------------------------------------- MM-F9
+# MM-F9
 def test_F9_parameter_draws_widen_the_distribution(macro):
     c = synthetic_company(seed=7)
     p = cal(c, macro, "v3", "+F9", n_param_draws=20)
@@ -256,7 +256,7 @@ def test_F9_parameter_draws_widen_the_distribution(macro):
     assert iqr(with_unc["cfo"].sum(1)) > iqr(without["cfo"].sum(1))
 
 
-# ---------------------------------------------------------------- MM-F10
+# MM-F10
 def test_F10_fixed_costs_rebased_to_the_cutoff(macro):
     c = synthetic_company(fixed=400.0, v=0.5, fixed_infl=0.006, season_amp=0.0, noise=0.002, trend=0.03)
     truth = 400.0 * 1.006 ** (len(c.quarters) - 1)
@@ -264,7 +264,7 @@ def test_F10_fixed_costs_rebased_to_the_cutoff(macro):
     assert cal(c, macro, "v3", "F1")["F"] < 0.95 * truth  # the window-midpoint intercept
 
 
-# ---------------------------------------------------------------- MM-F12
+# MM-F12
 def test_F12_asset_light_and_loss_making_firms(macro):
     light = synthetic_company(fixed=0.0, v=0.06, trend=0.03, season_amp=0.0)
     p = cal(light, macro, "v3", "F1,F12")
@@ -278,7 +278,7 @@ def test_F12_asset_light_and_loss_making_firms(macro):
     assert np.isfinite(cal(neg, macro, "v3", "F1,F12")["v"])
 
 
-# ---------------------------------------------------------------- MM-F13
+# MM-F13
 def test_F13_receivables_delay_is_estimated(macro):
     c = synthetic_company(seed=9)
     q = c.quarters
@@ -291,7 +291,7 @@ def test_F13_receivables_delay_is_estimated(macro):
     assert cal(c, macro, "v2-rev")["tau_ar"] == 1.0
 
 
-# ---------------------------------------------------------------- MM-F14
+# MM-F14
 def test_F14_recession_drift_is_offset_in_mu(macro):
     c = synthetic_company(seed=10)
     p3, p2 = cal(c, macro, "v3", "F14"), cal(c, macro, "v2-rev")
@@ -299,7 +299,7 @@ def test_F14_recession_drift_is_offset_in_mu(macro):
     assert p3["mu"] - p2["mu"] == pytest.approx(-pi * p2["rec_drift"], abs=1e-9)
 
 
-# ---------------------------------------------------------------- M2, M3
+# M2, M3
 def test_M2_floating_share(macro, monkeypatch):
     import fintwin.universe as U
 
@@ -333,7 +333,7 @@ def test_v3_full_spec_runs(macro):
         assert np.isfinite(p["F"]) and p["F"] >= 0 and 0 <= p["v"]
 
 
-# ---------------------------------------------------------------- revision-3 data layer (workstream A) guards
+# revision-3 data layer guards
 def _new_layer(c):
     """Turn a synthetic firm into a revision-3 data-layer frame: flag columns, a gap row, NaN where not reported."""
     q = c.quarters

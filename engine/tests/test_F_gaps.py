@@ -1,4 +1,4 @@
-"""Workstream F: pipeline/export survive the gap rows and NaN balances of the revision-3 data layer."""
+"""Pipeline/export survive the gap rows and NaN balances of the revision-3 data layer."""
 
 from __future__ import annotations
 

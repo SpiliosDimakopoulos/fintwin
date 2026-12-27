@@ -1,4 +1,4 @@
-"""WP6 (a reader): corporate families from joint filings."""
+"""Corporate families from joint filings."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def test_the_family_switch_does_not_change_the_shard_stamp(monkeypatch):
 
 
 def test_the_kept_member_carries_the_family_labels(tmp_path, monkeypatch):
-    # round 3: A (larger) has y_short8 = 1, ce8 = 0; B has ce8 = 1 -> the family must keep ce8 = 1
+    # A (larger) has y_short8 = 1, ce8 = 0; B has ce8 = 1 -> the family must keep ce8 = 1
     import json
 
     import numpy as np

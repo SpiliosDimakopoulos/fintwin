@@ -39,7 +39,7 @@ def _load(name: str):
 wd = _load("watchdog")
 
 
-# ---------- pure ----------
+# pure
 
 
 def week_status(rows: list[dict]) -> dict[str, str]:
@@ -141,7 +141,7 @@ def errand_block(open_issues: list[dict], today: str) -> str:
 """
 
 
-# ---------- I/O ----------
+# I/O
 
 
 def gh_json(*args: str):

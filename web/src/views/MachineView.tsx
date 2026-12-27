@@ -78,8 +78,8 @@ export function MachineView({ c, meta }: { c: Company; meta: Meta }) {
       <Section>
         <div className="eyebrow">{c.ticker} · mechanics</div>
         <h1 className="display h-l" style={{ margin: "8px 0 10px" }}>The machine inside the company</h1>
-        <p className="lede">Stocks accumulate and flows fill or drain them. Four feedback loops decide whether a shock fades
-          or spirals: two that amplify it, and two that represent management fighting back.</p>
+        <p className="lede">Four feedback loops decide whether a shock fades or spirals. Two amplify it and two represent
+          management's response.</p>
       </Section>
       <div style={{ display: "flex", gap: 24, alignItems: "end", flexWrap: "wrap", justifyContent: "space-between", marginBottom: 12 }}>
         <div className="chips">
