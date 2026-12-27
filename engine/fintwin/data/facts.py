@@ -339,7 +339,10 @@ def _duration_table(gaap: dict, tag: str, asof: pd.Timestamp | None = None, diag
             changed = vers["val"].astype(float).ne(float(leg["val"])).to_numpy().nonzero()[0]
             since = vers["filed"].iloc[changed[-1] + 1 if len(changed) else 0]
             after = lvers[lvers["filed"] >= since]
-            if len(after):
+            together = lvers[lvers["accn"].isin(vers.loc[vers["val"] == leg["val"], "accn"])]
+            if len(together):  # one filing states both legs: no guess needed
+                lv = together.iloc[-1]
+            elif len(after):
                 lv = after.iloc[0]
             else:  # the earlier leg was restated after every version of the later one: the YTD as known then
                 lv = lvers.iloc[-1]
