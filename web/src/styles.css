@@ -235,6 +235,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); height: 18px; margi
 /* charts */
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; overflow: visible; }
+.chart:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 4px; }
 .tick, .axis text { fill: var(--muted); font-size: 11px; font-family: var(--font-mono); }
 .gridline { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }
 .baseline { stroke: var(--rule-2); stroke-width: 1; shape-rendering: crispEdges; }
