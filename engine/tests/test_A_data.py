@@ -419,6 +419,18 @@ def test_D6_restated_ytd_pairs_with_the_annual_filed_after_it():
     assert q[pd.Timestamp("2024-12-31")][0] == 110  # 380 - 270, one vintage
 
 
+def test_D6_ytd_repeated_unchanged_pairs_with_the_first_annual():
+    # Pfizer 2019: the 2020 10-Q repeats the 9-month figure, the 2021 10-K recasts the year without Upjohn
+    rows = [
+        fact("2019-01-01", "2019-09-29", 39062, "2019-11-07", "q3"),
+        fact("2019-01-01", "2019-12-31", 51750, "2020-02-27", "k19", "10-K"),
+        fact("2019-01-01", "2019-09-29", 39062, "2020-11-05", "q3next"),
+        fact("2019-01-01", "2019-12-31", 41172, "2021-02-25", "k20", "10-K"),
+    ]
+    q = F._duration_table({"X": {"units": {"USD": rows}}}, "X", None, {})
+    assert q[pd.Timestamp("2019-12-31")][:2] == (12688, "k19")
+
+
 def test_zero_in_the_first_revenue_tag_yields_to_a_non_zero_lower_tag(monkeypatch):
     # Alaska Air 2012-13: `Revenues` = 0 beside `SalesRevenueNet` with the real figures
     c = Co(n=0)

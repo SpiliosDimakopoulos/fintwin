@@ -333,7 +333,12 @@ def _duration_table(gaap: dict, tag: str, asof: pd.Timestamp | None = None, diag
             # in a later 10-K (e.g. a spin-off recast as a comparative) is otherwise differenced against a YTD that
             # was never restated (12-11-2026: HP FY2014 Q4 came out at -26bn).
             leg = vers.iloc[-1]
-            after = lvers[lvers["filed"] >= leg["filed"]]
+            # Next year's 10-Q repeats the YTD as a comparative. Unchanged, it is still the vintage of the first filing
+            # with that value: Pfizer's 2019 nine months, repeated in 11-2020, belong to the 10-K of 02-2020, not to
+            # the recast one of 02-2021.
+            changed = vers["val"].astype(float).ne(float(leg["val"])).to_numpy().nonzero()[0]
+            since = vers["filed"].iloc[changed[-1] + 1 if len(changed) else 0]
+            after = lvers[lvers["filed"] >= since]
             if len(after):
                 lv = after.iloc[0]
             else:  # the earlier leg was restated after every version of the later one: the YTD as known then
