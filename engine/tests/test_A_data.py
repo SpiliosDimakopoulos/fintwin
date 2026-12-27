@@ -419,6 +419,31 @@ def test_D6_restated_ytd_pairs_with_the_annual_filed_after_it():
     assert q[pd.Timestamp("2024-12-31")][0] == 110  # 380 - 270, one vintage
 
 
+def test_D6_ytd_repeated_unchanged_pairs_with_the_first_annual():
+    # Pfizer 2019: the 2020 10-Q repeats the 9-month figure, the 2021 10-K recasts the year without Upjohn
+    rows = [
+        fact("2019-01-01", "2019-09-29", 39062, "2019-11-07", "q3"),
+        fact("2019-01-01", "2019-12-31", 51750, "2020-02-27", "k19", "10-K"),
+        fact("2019-01-01", "2019-09-29", 39062, "2020-11-05", "q3next"),
+        fact("2019-01-01", "2019-12-31", 41172, "2021-02-25", "k20", "10-K"),
+    ]
+    q = F._duration_table({"X": {"units": {"USD": rows}}}, "X", None, {})
+    assert q[pd.Timestamp("2019-12-31")][:2] == (12688, "k19")
+
+
+def test_D6_one_filing_with_both_legs_wins():
+    ytd, year = ("2024-01-01", "2024-09-30"), ("2024-01-01", "2024-12-31")
+    first = [fact(*ytd, 300, "2024-11-01", "a"), fact(*year, 400, "2025-02-01", "b", "10-K")]
+    # a later 10-K restates the year and repeats the nine months
+    later = [fact(*ytd, 300, "2026-02-01", "c", "10-K"), fact(*year, 380, "2026-02-01", "c", "10-K")]
+    q = F._duration_table({"X": {"units": {"USD": first + later}}}, "X", None, {})
+    assert q[pd.Timestamp("2024-12-31")][:2] == (80, "c")
+    # two annual reports on the same day, the second restates both
+    same_day = [fact(*ytd, 270, "2025-02-01", "c", "10-K"), fact(*year, 380, "2025-02-01", "c", "10-K")]
+    q = F._duration_table({"X": {"units": {"USD": first + same_day}}}, "X", None, {})
+    assert q[pd.Timestamp("2024-12-31")][:2] == (110, "c")
+
+
 def test_zero_in_the_first_revenue_tag_yields_to_a_non_zero_lower_tag(monkeypatch):
     # Alaska Air 2012-13: `Revenues` = 0 beside `SalesRevenueNet` with the real figures
     c = Co(n=0)
