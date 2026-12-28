@@ -43,6 +43,30 @@ function fanAlt(p: Props): string {
   return parts.join(". ");
 }
 
+/** Keyboard navigation for the hover index. Returns the new index, null to clear, or undefined for keys we ignore. */
+export function hoverForKey(key: string, hover: number | null, nh: number, n: number): number | null | undefined {
+  const cur = hover ?? nh;
+  switch (key) {
+    case "ArrowLeft": return Math.max(0, cur - 1);
+    case "ArrowRight": return Math.min(n - 1, cur + 1);
+    case "Home": return 0;
+    case "End": return n - 1;
+    case "Escape": return null;
+    default: return undefined;
+  }
+}
+
+/** Index the readout starts at when the chart receives focus: the first forecast step, clamped to the series. */
+export function focusStart(nh: number, n: number): number {
+  return Math.min(nh, n - 1);
+}
+
+/** Text for the aria-live region: the hovered step and its readout rows. */
+export function readoutText(labels: string[], hover: number | null, nh: number, rows: [string, string, string?][]): string {
+  if (hover == null) return "";
+  return `${labels[hover]}${hover >= nh ? " · simulated" : ""}: ${rows.map(([k, v]) => `${k.trim()} ${v}`).join("; ")}`;
+}
+
 export function FanChart(p: Props) {
   const [ref, width] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
@@ -91,9 +115,19 @@ export function FanChart(p: Props) {
     setHover(Math.max(0, Math.min(n - 1, i)));
   };
 
-  let tip: React.ReactNode = null;
-  if (hover != null && width > 0) {
-    const rows: [string, string, string?][] = [];
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const next = hoverForKey(e.key, hover, nh, n);
+    if (next === undefined) return;
+    e.preventDefault();
+    setHover(next);
+  };
+
+  const onFocus = () => {
+    if (hover == null) setHover(focusStart(nh, n));
+  };
+
+  const rows: [string, string, string?][] = [];
+  if (hover != null) {
     if (hover < nh) {
       const v = hist[hover];
       rows.push(["Reported", v == null ? "–" : p.format(v)]);
@@ -106,6 +140,11 @@ export function FanChart(p: Props) {
       const rv = p.realized?.[t];
       if (rv != null) rows.push([p.realizedLabel ?? "Realized", p.format(rv), "var(--ink)"]);
     }
+  }
+  const readout = readoutText(labels, hover, nh, rows);
+
+  let tip: React.ReactNode = null;
+  if (hover != null && width > 0) {
     const left = x(hover);
     tip = (
       <div className="tooltip" style={{ left: left > w / 2 ? left - 12 : left + 12, top: 8, transform: left > w / 2 ? "translateX(-100%)" : undefined }}>
@@ -123,7 +162,8 @@ export function FanChart(p: Props) {
   }
 
   return (
-    <div className="chart" ref={ref}>
+    <div className="chart" ref={ref} tabIndex={0} onKeyDown={onKeyDown} onFocus={onFocus}>
+      <div className="sr-only" aria-live="polite">{readout}</div>
       {width > 0 && (
         <svg width={w} height={H} role="img" aria-label={fanAlt(p)}>
           {yt.map((t) => (
