@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fixed, futureQuarters, healthStatus, money, pct, prettyName, quarterLabel, signed } from "./format";
+import { fixed, futureQuarters, healthStatus, money, moneyTick, pct, prettyName, quarterLabel, signed } from "./format";
 
 describe("signed", () => {
   it("never prints '+-'", () => {
@@ -16,6 +16,13 @@ describe("healthStatus labels", () => {
     expect(labels).toEqual(["Low stress", "Moderate stress", "Elevated stress", "High stress"]);
     expect(labels.join(" ")).not.toMatch(/Distressed|Strained|Healthy/);
   });
+
+  it("classifies exact boundary scores", () => {
+    expect(healthStatus(70).key).toBe("good");
+    expect(healthStatus(50).key).toBe("warning");
+    expect(healthStatus(30).key).toBe("serious");
+    expect(healthStatus(29).key).toBe("critical");
+  });
 });
 
 describe("money tiers", () => {
@@ -25,7 +32,19 @@ describe("money tiers", () => {
     expect(money(999.5e6)).toBe("$1.0B");
     expect(money(999.96e9)).toBe("$1.0T");
     expect(money(999_999.6)).toBe("$1M");
+    expect(money(999_499)).toBe("$999499");
     expect(money(NaN)).toBe("–");
+    expect(money(null)).toBe("–");
+  });
+});
+
+describe("moneyTick", () => {
+  it("formats compact axis ticks", () => {
+    expect(moneyTick(500)).toBe("500");
+    expect(moneyTick(1e6)).toBe("1M");
+    expect(moneyTick(1.5e6)).toBe("2M");
+    expect(moneyTick(1.5e9)).toBe("1.5B");
+    expect(moneyTick(-1.5e9)).toBe("−1.5B");
   });
 });
 
@@ -34,6 +53,15 @@ describe("pct and fixed", () => {
     expect(pct(-0.001)).toBe("0%");
     expect(fixed(-0.01)).toBe("0.0");
     expect(pct(-0.25)).toBe("-25%");
+  });
+
+  it("return an en dash for null and non-finite values", () => {
+    expect(pct(null)).toBe("–");
+    expect(pct(NaN)).toBe("–");
+    expect(pct(Infinity)).toBe("–");
+    expect(fixed(null)).toBe("–");
+    expect(fixed(NaN)).toBe("–");
+    expect(fixed(Infinity)).toBe("–");
   });
 });
 
