@@ -12,7 +12,7 @@ import pytest
 
 from fintwin import export
 from fintwin.data import edgar, fred, xbrl_fallback
-from fintwin.data.quality import quality_report
+from fintwin.data.quality import LADDER_STALE_DAYS, quality_report
 
 
 def test_ticker_starting_with_cik_is_a_ticker_not_a_key(monkeypatch):
@@ -26,6 +26,91 @@ def test_quality_report_on_an_empty_panel_says_so():
     c = SimpleNamespace(ticker="X", quarters=pd.DataFrame(index=pd.DatetimeIndex([])), maturities_date=None, notes=[])
     with pytest.raises(ValueError, match="no reported quarters"):
         quality_report(c)
+
+
+def _normal_panel() -> pd.DataFrame:
+    idx = pd.date_range("2025-09-30", periods=4, freq="QE")
+    return pd.DataFrame(
+        {
+            "assets": [100.0] * 4,
+            "liabilities": [60.0] * 4,
+            "equity": [40.0] * 4,
+            "cash": [10.0, 11.0, 12.0, 13.0],
+            "revenue": [20.0] * 4,
+            "operating_income": [4.0] * 4,
+            "da": [1.0] * 4,
+            "net_income": [3.0] * 4,
+            "cfo": [3.5] * 4,
+            "capex": [1.5] * 4,
+            "total_debt": [30.0] * 4,
+            "interest_expense": [1.0] * 4,
+        },
+        index=idx,
+    )
+
+
+def _company(panel: pd.DataFrame, **overrides):
+    fields = {
+        "ticker": "OK",
+        "quarters": panel,
+        "maturities_date": "2026-03-31",
+        "notes": [],
+    }
+    fields.update(overrides)
+    return SimpleNamespace(**fields)
+
+
+def test_quality_report_on_a_clean_normal_panel():
+    report = quality_report(_company(_normal_panel(), notes=["fresh"]))
+    assert report == {
+        "ticker": "OK",
+        "quarters": 4,
+        "first": "2025-09-30",
+        "last": "2026-06-30",
+        "balance_sheet_identity_max_gap_pct": 0.0,
+        "core_completeness_last20_pct": 100.0,
+        "missing_by_field_last20": {},
+        "maturity_ladder_date": "2026-03-31",
+        "maturity_ladder_stale": False,
+        "cash_change_observed": 3,
+        "notes": ["fresh"],
+    }
+
+
+def test_quality_report_flags_one_unbalanced_quarter():
+    panel = _normal_panel()
+    panel.loc[panel.index[1], "assets"] = 104.0  # 104 - 60 - 40 = 4
+    report = quality_report(_company(panel))
+    assert report["balance_sheet_identity_max_gap_pct"] == round(4 / 104 * 100, 3)
+    assert report["core_completeness_last20_pct"] == 100.0
+    assert report["missing_by_field_last20"] == {}
+    assert report["cash_change_observed"] == 3
+
+
+def test_quality_report_flags_one_missing_core_field():
+    panel = _normal_panel()
+    panel.loc[panel.index[2], "revenue"] = np.nan
+    report = quality_report(_company(panel))
+    assert report["balance_sheet_identity_max_gap_pct"] == 0.0
+    assert report["core_completeness_last20_pct"] == round(35 / 36 * 100, 1)
+    assert report["missing_by_field_last20"] == {"revenue": 1}
+
+
+@pytest.mark.parametrize(
+    ("age_days", "expected_stale"),
+    [
+        (LADDER_STALE_DAYS - 1, False),
+        (LADDER_STALE_DAYS, False),
+        (LADDER_STALE_DAYS + 1, True),
+        (None, True),
+    ],
+)
+def test_quality_report_maturity_ladder_staleness_boundary(age_days, expected_stale):
+    last = _normal_panel().index[-1]
+    maturities_date = None if age_days is None else (last - pd.Timedelta(days=age_days)).date().isoformat()
+    report = quality_report(_company(_normal_panel(), maturities_date=maturities_date))
+    assert report["maturity_ladder_date"] == maturities_date
+    assert report["maturity_ladder_stale"] is expected_stale
 
 
 def test_augment_logs_and_lists_a_failed_filing(monkeypatch, caplog):
